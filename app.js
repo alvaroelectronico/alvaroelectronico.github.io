@@ -1,0 +1,157 @@
+(function () {
+  const S = window.SITE;
+  let lang = "es";
+  try { lang = localStorage.getItem("lang") || (navigator.language || "es").slice(0, 2); } catch (e) {}
+  if (lang !== "en") lang = "es";
+
+  // Textos fijos de la página. "es" es el texto que ya está en index.html.
+  const EN = {
+    kicker: "Universidad Politécnica de Madrid · Baobab AI",
+    role: "Associate Professor (Profesor Titular) · Principal Investigator of the IOL group (Industrial Organisation and Logistics) · Co-founder of Baobab AI",
+    tagline: "Optimisation, simulation and artificial intelligence for decision-making in operations, logistics, energy and supply chains.",
+    t_home: "Home", t_pubs: "Publications", t_proj: "Projects", t_team: "Team", t_teach: "Teaching", t_talks: "Talks", t_dl: "Downloads",
+    about: "I am an industrial engineer with a PhD from UPM. I combine academic work —teaching, PhD supervision and research projects— with technology transfer through Baobab AI, a UPM spin-off specialised in <em>Decision AI</em>.",
+    h_research: "Research interests",
+    r1t: "Optimisation", r1: "MILP and metaheuristics for real-world <em>scheduling</em>, routing and logistics.",
+    r2t: "Reinforcement learning", r2: "Sequential decisions in hydropower, portfolios and maintenance.",
+    r3t: "Simulation", r3: "Discrete-event simulation and simulation-based optimisation.",
+    r4t: "Energy and supply chain", r4: "Planning under uncertainty.",
+    h_glance: "At a glance",
+    g1: "recent publications in ESWA, SoftwareX, CEJOR, Mathematics…",
+    g2: "teaching videos on YouTube: Simio, AIMMS, simulation, linear programming",
+    g3: "research and technology-transfer projects, including SHINE (RFCS) and DIGEST (AEI)",
+    h_service: "Service",
+    s1: "Guest editor of the special issue “Real-World Decision-Making with Hybrid AI, Soft Computing, and OR Methods”, <em>Soft Computing</em> (Springer).",
+    s2: "Member of the Technology Transfer Committee of ADINGOR.",
+    s3: "Former Head of Studies, ETSI Industriales (UPM).",
+    pubs_more: "Full list on <a href=\"https://orcid.org/0000-0001-5774-1430\">ORCID</a>, the <a href=\"https://portalinvestigacion.consorciomadrono.es/authors/18760\">Madroño research portal</a> and my <a href=\"https://cvn.fecyt.es/0000-0001-5774-1430\">CVN</a>.",
+    proj_more: "Full list of projects in my <a href=\"https://cvn.fecyt.es/0000-0001-5774-1430\">CVN (PDF)</a>.",
+    h_phd: "Ongoing PhD theses",
+    join: "<strong>Want to work with me?</strong> If you are interested in a BSc/MSc thesis or a PhD in optimisation, simulation or AI for decision-making, email me at <a href=\"mailto:alvaro.garcia@upm.es\">alvaro.garcia@upm.es</a> with your CV and a short research idea.",
+    h_courses: "Courses (UPM)",
+    c1: "<em>Production Systems Organisation</em> — BSc in Industrial Technology Engineering, 3rd year",
+    c2: "<em>Decision Support Methods I</em> — BSc in Industrial Organisation Engineering",
+    h_book: "Book",
+    h_yt: "YouTube channel",
+    yt: "500+ videos on <a href=\"https://www.youtube.com/@alvaroonyoutube\">@alvaroonyoutube</a>. Most-watched playlists:",
+    baobab: "I am a co-founder of <a href=\"https://baobabsoluciones.es/\">Baobab AI</a>, a UPM spin-off developing optimisation and AI solutions for decision-making in logistics, energy, industry and services.",
+    b1: "Baobab AI website", b2: "Supply Chain Summit 2025 report (Spanish)",
+    upd: "Last updated:"
+  };
+  const ES = {};
+  document.querySelectorAll("[data-i18n]").forEach(el => { ES[el.dataset.i18n] = el.innerHTML; });
+
+  const L = {
+    es: { all: "Todas", allm: "Todos", type: "Tipo", topic: "Tema", year: "Año", kind: "Ámbito", none: "No hay resultados con estos filtros.",
+          types: { journal: "Revista", conference: "Congreso", chapter: "Capítulo", book: "Libro" },
+          topics: { rl: "Aprendizaje por refuerzo", energy: "Energía", log: "Logística", fin: "Finanzas", meta: "Metaheurísticas", mp: "Programación matemática", teach: "Docencia" },
+          kinds: { research: "Investigación", transfer: "Transferencia (Baobab AI)" }, status: { ongoing: "En curso", finished: "Finalizado" },
+          talk: { talk: "Ponencia", guest: "Docencia invitada", webinar: "Webinar", podcast: "Podcast", press: "Prensa" },
+          open: "Abrir", role: "Papel", more: "Ver" },
+    en: { all: "All", allm: "All", type: "Type", topic: "Topic", year: "Year", kind: "Scope", none: "No results for these filters.",
+          types: { journal: "Journal", conference: "Conference", chapter: "Chapter", book: "Book" },
+          topics: { rl: "Reinforcement learning", energy: "Energy", log: "Logistics", fin: "Finance", meta: "Metaheuristics", mp: "Mathematical programming", teach: "Teaching" },
+          kinds: { research: "Research", transfer: "Technology transfer (Baobab AI)" }, status: { ongoing: "Ongoing", finished: "Finished" },
+          talk: { talk: "Talk", guest: "Guest lecture", webinar: "Webinar", podcast: "Podcast", press: "Press" },
+          open: "Open", role: "Role", more: "View" }
+  };
+  const t = v => (v && typeof v === "object") ? (v[lang] || v.es) : (v || "");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const $ = id => document.getElementById(id);
+
+  // ---- Filters
+  const state = { pub: { type: "", topic: "", year: "" }, proj: { kind: "" } };
+  function chips(groups, target, onPick) {
+    target.innerHTML = groups.map(g => `<div class="grp"><span class="lbl">${g.label}</span>` +
+      [["", g.allLabel]].concat(g.options).map(([v, lab]) =>
+        `<button class="chip${g.current === v ? " on" : ""}" data-g="${g.key}" data-v="${v}">${esc(lab)}</button>`).join("") + `</div>`).join("");
+    target.querySelectorAll(".chip").forEach(b => b.onclick = () => onPick(b.dataset.g, b.dataset.v));
+  }
+
+  function renderPubs() {
+    const l = L[lang], st = state.pub;
+    const years = [...new Set(S.publications.map(p => p.year))].sort((a, b) => b - a);
+    const usedTypes = [...new Set(S.publications.map(p => p.type))];
+    const usedTopics = [...new Set(S.publications.flatMap(p => p.topics))];
+    chips([
+      { key: "type", label: l.type, allLabel: l.all, current: st.type, options: usedTypes.map(k => [k, l.types[k]]) },
+      { key: "topic", label: l.topic, allLabel: l.allm, current: st.topic, options: usedTopics.map(k => [k, l.topics[k]]) },
+      { key: "year", label: l.year, allLabel: l.allm, current: st.year, options: years.map(y => [String(y), String(y)]) }
+    ], $("pub-filters"), (g, v) => { st[g] = v; renderPubs(); });
+    const list = S.publications.filter(p => (!st.type || p.type === st.type) && (!st.topic || p.topics.includes(st.topic)) && (!st.year || String(p.year) === st.year))
+      .sort((a, b) => b.year - a.year);
+    $("pub-list").innerHTML = list.length ? list.map(p => `<li><div class="yr">${p.year}</div><div>
+        <a class="t" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>
+        <div class="meta">${[p.authors, p.venue].filter(Boolean).map(esc).join(" · ")}</div>
+        <span class="tag type">${l.types[p.type]}</span>${p.topics.map(k => `<span class="tag">${l.topics[k]}</span>`).join("")}
+      </div></li>`).join("") : `<li class="empty">${l.none}</li>`;
+    $("n-pubs").textContent = S.publications.length;
+  }
+
+  function renderProjects() {
+    const l = L[lang], st = state.proj;
+    chips([{ key: "kind", label: l.kind, allLabel: l.allm, current: st.kind,
+             options: ["research", "transfer"].map(k => [k, l.kinds[k]]) }],
+      $("proj-filters"), (g, v) => { st[g] = v; renderProjects(); });
+    const list = S.projects.filter(p => !st.kind || p.kind === st.kind);
+    $("proj-list").innerHTML = list.map(p => `<div class="card proj">
+      <span class="badge ${p.kind}">${l.kinds[p.kind]}</span><span class="badge ${p.status}">${l.status[p.status]}</span>
+      <h3>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t(p.title))}</a>` : esc(t(p.title))}</h3>
+      <div class="funder">${esc(t(p.funder))} · ${p.start}${p.end ? "–" + p.end : ""}</div>
+      <p>${esc(t(p.summary))}</p>
+      <p class="role"><strong>${l.role}:</strong> ${esc(t(p.role))}</p></div>`).join("");
+    $("n-proj").textContent = S.projects.length;
+    $("sw-list").innerHTML = S.software.map(s => `<div class="card sw"><h3>${esc(s.name)}</h3><p>${esc(t(s.desc))}</p>
+      <div class="links">${s.links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div></div>`).join("");
+  }
+
+  function renderRest() {
+    const l = L[lang];
+    $("students").innerHTML = S.students.map(s => `<div class="person"><div class="avatar">${s.name.split(" ").map(w => w[0]).slice(0, 2).join("")}</div>
+      <div><strong>${esc(s.name)}</strong><p>${esc(t(s.text))}</p></div></div>`).join("");
+    $("playlists").innerHTML = S.playlists.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join("");
+    const fmt = d => d ? new Date(d + "T12:00:00").toLocaleDateString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+    const icons = { talk: "◆", guest: "✦", webinar: "▶", podcast: "◉", press: "✎" };
+    const talks = S.talks.slice().sort((a, b) => (b.date || "0").localeCompare(a.date || "0"));
+    $("talks").innerHTML = talks.map(x => `<div class="card talk">
+      <div class="im" style="${x.img ? `background-image:url('${esc(x.img)}')` : ""}">${x.img ? "" : icons[x.type] || "◆"}</div>
+      <div class="bd"><span class="tag type">${l.talk[x.type] || x.type}</span>
+      <h3>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(t(x.title))}</a>` : esc(t(x.title))}</h3>
+      <div class="when">${[fmt(x.date), t(x.place)].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("");
+    $("downloads").innerHTML = S.downloads.map(d => `<tr><td>${esc(t(d.name))}</td><td>${esc(d.kind)}</td>
+      <td><a href="${esc(d.url)}" target="_blank" rel="noopener">${l.open} ↗</a></td></tr>`).join("");
+    $("updated").textContent = t(S.updated);
+  }
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    const dict = lang === "en" ? EN : ES;
+    document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (dict[k] != null) el.innerHTML = dict[k]; });
+    document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+    renderPubs(); renderProjects(); renderRest();
+  }
+  document.querySelectorAll(".lang button").forEach(b => b.onclick = () => {
+    lang = b.dataset.lang; try { localStorage.setItem("lang", lang); } catch (e) {} applyLang();
+  });
+
+  // ---- Tabs (hash-based, no scroll)
+  const ids = [...document.querySelectorAll(".panel")].map(p => p.id);
+  function show() {
+    const id = ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === id));
+    document.querySelectorAll(".tabs a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id));
+    const tabs = $("tabs");
+    if (location.hash && window.scrollY > tabs.offsetTop) window.scrollTo({ top: tabs.offsetTop, behavior: "instant" in window ? "instant" : "auto" });
+  }
+  window.addEventListener("hashchange", show);
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (a && ids.includes(a.getAttribute("href").slice(1))) {
+      e.preventDefault(); history.pushState(null, "", a.getAttribute("href")); show();
+      const tabs = $("tabs"); if (window.scrollY > tabs.offsetTop) window.scrollTo(0, tabs.offsetTop);
+    }
+  });
+  window.addEventListener("popstate", show);
+
+  applyLang(); show();
+})();
