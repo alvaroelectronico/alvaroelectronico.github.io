@@ -38,15 +38,15 @@
   document.querySelectorAll("[data-i18n]").forEach(el => { ES[el.dataset.i18n] = el.innerHTML; });
 
   const L = {
-    es: { all: "Todas", allm: "Todos", type: "Tipo", topic: "Tema", year: "Año", kind: "Ámbito", none: "No hay resultados con estos filtros.",
+    es: { all: "Todas", allm: "Todos", type: "Tipo", topic: "Tema", year: "Periodo", before: "Antes de 2010", kind: "Ámbito", tags: "Etiquetas", none: "No hay resultados con estos filtros.",
           types: { journal: "Revista", conference: "Congreso", chapter: "Capítulo", book: "Libro" },
-          topics: { rl: "Aprendizaje por refuerzo", energy: "Energía", log: "Logística", fin: "Finanzas", meta: "Metaheurísticas", mp: "Programación matemática", teach: "Docencia" },
+          topics: { rl: "Aprendizaje por refuerzo", energy: "Energía", log: "Logística", fin: "Finanzas", meta: "Metaheurísticas", mp: "Programación matemática", teach: "Docencia", sim: "Simulación", sched: "Programación de la producción", health: "Sanidad" },
           kinds: { research: "Investigación", transfer: "Transferencia (Baobab AI)" }, status: { ongoing: "En curso", finished: "Finalizado" },
           talk: { talk: "Ponencia", guest: "Docencia invitada", webinar: "Webinar", podcast: "Podcast", press: "Prensa" },
           open: "Abrir", role: "Papel", more: "Ver" },
-    en: { all: "All", allm: "All", type: "Type", topic: "Topic", year: "Year", kind: "Scope", none: "No results for these filters.",
+    en: { all: "All", allm: "All", type: "Type", topic: "Topic", year: "Period", before: "Before 2010", kind: "Scope", tags: "Tags", none: "No results for these filters.",
           types: { journal: "Journal", conference: "Conference", chapter: "Chapter", book: "Book" },
-          topics: { rl: "Reinforcement learning", energy: "Energy", log: "Logistics", fin: "Finance", meta: "Metaheuristics", mp: "Mathematical programming", teach: "Teaching" },
+          topics: { rl: "Reinforcement learning", energy: "Energy", log: "Logistics", fin: "Finance", meta: "Metaheuristics", mp: "Mathematical programming", teach: "Teaching", sim: "Simulation", sched: "Scheduling", health: "Healthcare" },
           kinds: { research: "Research", transfer: "Technology transfer (Baobab AI)" }, status: { ongoing: "Ongoing", finished: "Finished" },
           talk: { talk: "Talk", guest: "Guest lecture", webinar: "Webinar", podcast: "Podcast", press: "Press" },
           open: "Open", role: "Role", more: "View" }
@@ -66,20 +66,21 @@
 
   function renderPubs() {
     const l = L[lang], st = state.pub;
-    const years = [...new Set(S.publications.map(p => p.year))].sort((a, b) => b - a);
+    const PER = [["2025", 2025, 9999, "2025–"], ["2020", 2020, 2024, "2020–2024"], ["2015", 2015, 2019, "2015–2019"], ["2010", 2010, 2014, "2010–2014"], ["old", 0, 2009, l.before]];
+    const inPer = (p, k) => { const r = PER.find(x => x[0] === k); return !r || (p.year >= r[1] && p.year <= r[2]); };
     const usedTypes = [...new Set(S.publications.map(p => p.type))];
     const usedTopics = [...new Set(S.publications.flatMap(p => p.topics))];
     chips([
       { key: "type", label: l.type, allLabel: l.all, current: st.type, options: usedTypes.map(k => [k, l.types[k]]) },
       { key: "topic", label: l.topic, allLabel: l.allm, current: st.topic, options: usedTopics.map(k => [k, l.topics[k]]) },
-      { key: "year", label: l.year, allLabel: l.allm, current: st.year, options: years.map(y => [String(y), String(y)]) }
+      { key: "year", label: l.year, allLabel: l.allm, current: st.year, options: PER.map(x => [x[0], x[3]]) }
     ], $("pub-filters"), (g, v) => { st[g] = v; renderPubs(); });
-    const list = S.publications.filter(p => (!st.type || p.type === st.type) && (!st.topic || p.topics.includes(st.topic)) && (!st.year || String(p.year) === st.year))
-      .sort((a, b) => b.year - a.year);
+    const list = S.publications.filter(p => (!st.type || p.type === st.type) && (!st.topic || p.topics.includes(st.topic)) && (!st.year || inPer(p, st.year)))
+      .sort((a, b) => b.year - a.year || (b.jcr ? 1 : 0) - (a.jcr ? 1 : 0));
     $("pub-list").innerHTML = list.length ? list.map(p => `<li><div class="yr">${p.year}</div><div>
-        <a class="t" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>
+        ${p.url ? `<a class="t" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : `<span class="t">${esc(p.title)}</span>`}
         <div class="meta">${[p.authors, p.venue].filter(Boolean).map(esc).join(" · ")}</div>
-        <span class="tag type">${l.types[p.type]}</span>${p.topics.map(k => `<span class="tag">${l.topics[k]}</span>`).join("")}
+        <span class="tag type">${l.types[p.type]}</span>${p.jcr ? `<span class="tag jcr">JCR</span>` : ""}${p.topics.map(k => `<span class="tag">${l.topics[k]}</span>`).join("")}
       </div></li>`).join("") : `<li class="empty">${l.none}</li>`;
     $("n-pubs").textContent = S.publications.length;
   }
@@ -114,15 +115,38 @@
       <div class="bd"><span class="tag type">${l.talk[x.type] || x.type}</span>
       <h3>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(t(x.title))}</a>` : esc(t(x.title))}</h3>
       <div class="when">${[fmt(x.date), t(x.place)].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("");
-    $("downloads").innerHTML = S.downloads.map(d => `<tr><td>${esc(t(d.name))}</td><td>${esc(d.kind)}</td>
-      <td><a href="${esc(d.url)}" target="_blank" rel="noopener">${l.open} ↗</a></td></tr>`).join("");
+    renderDownloads();
     $("updated").textContent = t(S.updated);
   }
+
+  // ---- Descargas: buscador + etiquetas (+ apuntes sincronizados desde apuntes-pl)
+  const dlState = { q: "", tag: "" };
+  let dlItems = S.downloads.slice();
+  if (S.apuntes) fetch(S.apuntes.manifest, { cache: "no-cache" }).then(r => r.ok ? r.json() : []).then(list => {
+    const A = S.apuntes, base = A.manifest.replace(/[^/]*$/, "");
+    dlItems = list.map(a => ({ name: a.title, kind: "HTML", url: base + a.name,
+      tags: A.tags.concat(A.extraTags[a.name] || []) })).concat(S.downloads);
+    renderDownloads();
+  }).catch(() => {});
+  const norm = x => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function renderDownloads() {
+    const l = L[lang];
+    const tags = [...new Set(dlItems.flatMap(d => d.tags || []))].sort((a, b) => a.localeCompare(b, "es"));
+    chips([{ key: "tag", label: l.tags, allLabel: l.allm, current: dlState.tag, options: tags.map(x => [x, x]) }],
+      $("dl-filters"), (g, v) => { dlState.tag = v; renderDownloads(); });
+    const q = norm(dlState.q.trim());
+    const list = dlItems.filter(d => (!dlState.tag || (d.tags || []).includes(dlState.tag)) &&
+      (!q || norm([t(d.name), d.kind].concat(d.tags || []).join(" ")).includes(q)));
+    $("downloads").innerHTML = list.length ? list.map(d => `<tr><td>${esc(t(d.name))}<div>${(d.tags || []).map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div></td><td>${esc(d.kind)}</td>
+      <td><a href="${esc(d.url)}" target="_blank" rel="noopener">${l.open} ↗</a></td></tr>`).join("") : `<tr><td class="empty">${l.none}</td></tr>`;
+  }
+  $("dl-q").addEventListener("input", e => { dlState.q = e.target.value; renderDownloads(); });
 
   function applyLang() {
     document.documentElement.lang = lang;
     const dict = lang === "en" ? EN : ES;
     document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (dict[k] != null) el.innerHTML = dict[k]; });
+    $("dl-q").placeholder = lang === "en" ? "Search downloads…" : "Buscar en descargas…";
     document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
     renderPubs(); renderProjects(); renderRest();
   }

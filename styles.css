@@ -125,3 +125,7 @@ footer{border-top:1px solid var(--line);max-width:1100px;margin:0 auto;padding:2
   .hero{min-height:480px}
   .pubs li{grid-template-columns:1fr;gap:2px}
 }
+.tag.jcr{background:#e6f2ea;color:#1d6b3a;font-weight:600}
+.search{width:100%;max-width:520px;font:inherit;font-size:15px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;margin:0 0 6px}
+.search:focus{outline:none;border-color:var(--accent)}
+.dl td .tag{margin-top:4px}
