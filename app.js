@@ -38,13 +38,13 @@
   document.querySelectorAll("[data-i18n]").forEach(el => { ES[el.dataset.i18n] = el.innerHTML; });
 
   const L = {
-    es: { all: "Todas", allm: "Todos", type: "Tipo", topic: "Tema", year: "Periodo", before: "Antes de 2010", kind: "Ámbito", tags: "Etiquetas", none: "No hay resultados con estos filtros.",
+    es: { all: "Todas", allm: "Todos", type: "Tipo", topic: "Tema", year: "Periodo", before: "Antes de 2010", kind: "Ámbito", tags: "Etiquetas", tagsShow: "Ver etiquetas", tagsHide: "Ocultar etiquetas", none: "No hay resultados con estos filtros.",
           types: { journal: "Revista", conference: "Congreso", chapter: "Capítulo", book: "Libro" },
           topics: { rl: "Aprendizaje por refuerzo", energy: "Energía", log: "Logística", fin: "Finanzas", meta: "Metaheurísticas", mp: "Programación matemática", teach: "Docencia", sim: "Simulación", sched: "Programación de la producción", health: "Sanidad" },
           kinds: { research: "Investigación", transfer: "Transferencia (Baobab AI)" }, status: { ongoing: "En curso", finished: "Finalizado" },
           talk: { talk: "Ponencia", guest: "Docencia invitada", webinar: "Webinar", podcast: "Podcast", press: "Prensa" },
           open: "Abrir", role: "Papel", more: "Ver" },
-    en: { all: "All", allm: "All", type: "Type", topic: "Topic", year: "Period", before: "Before 2010", kind: "Scope", tags: "Tags", none: "No results for these filters.",
+    en: { all: "All", allm: "All", type: "Type", topic: "Topic", year: "Period", before: "Before 2010", kind: "Scope", tags: "Tags", tagsShow: "Show tags", tagsHide: "Hide tags", none: "No results for these filters.",
           types: { journal: "Journal", conference: "Conference", chapter: "Chapter", book: "Book" },
           topics: { rl: "Reinforcement learning", energy: "Energy", log: "Logistics", fin: "Finance", meta: "Metaheuristics", mp: "Mathematical programming", teach: "Teaching", sim: "Simulation", sched: "Scheduling", health: "Healthcare" },
           kinds: { research: "Research", transfer: "Technology transfer (Baobab AI)" }, status: { ongoing: "Ongoing", finished: "Finished" },
@@ -60,7 +60,7 @@
   function chips(groups, target, onPick) {
     target.innerHTML = groups.map(g => `<div class="grp"><span class="lbl">${g.label}</span>` +
       [["", g.allLabel]].concat(g.options).map(([v, lab]) =>
-        `<button class="chip${g.current === v ? " on" : ""}" data-g="${g.key}" data-v="${v}">${esc(lab)}</button>`).join("") + `</div>`).join("");
+        `<button class="chip${(Array.isArray(g.current) ? (v ? g.current.includes(v) : !g.current.length) : g.current === v) ? " on" : ""}${(g.dim || []).includes(v) ? " dim" : ""}" data-g="${g.key}" data-v="${v}">${esc(lab)}</button>`).join("") + `</div>`).join("");
     target.querySelectorAll(".chip").forEach(b => b.onclick = () => onPick(b.dataset.g, b.dataset.v));
   }
 
@@ -120,7 +120,7 @@
   }
 
   // ---- Descargas: buscador + etiquetas (+ apuntes sincronizados desde apuntes-pl)
-  const dlState = { q: "", tag: "" };
+  const dlState = { q: "", tags: [], open: false };   // varias etiquetas a la vez: se muestran los recursos que tienen todas
   let dlItems = S.downloads.slice();
   if (S.apuntes) fetch(S.apuntes.manifest, { cache: "no-cache" }).then(r => r.ok ? r.json() : []).then(list => {
     const A = S.apuntes, base = A.manifest.replace(/[^/]*$/, "");
@@ -132,11 +132,25 @@
   function renderDownloads() {
     const l = L[lang];
     const tags = [...new Set(dlItems.flatMap(d => d.tags || []))].sort((a, b) => a.localeCompare(b, "es"));
-    chips([{ key: "tag", label: l.tags, allLabel: l.allm, current: dlState.tag, options: tags.map(x => [x, x]) }],
-      $("dl-filters"), (g, v) => { dlState.tag = v; renderDownloads(); });
     const q = norm(dlState.q.trim());
-    const list = dlItems.filter(d => (!dlState.tag || (d.tags || []).includes(dlState.tag)) &&
-      (!q || norm([t(d.name), d.kind].concat(d.tags || []).join(" ")).includes(q)));
+    const hasAll = (d, sel) => sel.every(x => (d.tags || []).includes(x));
+    const byText = dlItems.filter(d => !q || norm([t(d.name), d.kind].concat(d.tags || []).join(" ")).includes(q));
+    const list = byText.filter(d => hasAll(d, dlState.tags));
+    // Etiquetas que, añadidas a la selección actual, no dejarían ningún resultado: se muestran atenuadas
+    const dim = tags.filter(x => !dlState.tags.includes(x) && !byText.some(d => hasAll(d, dlState.tags.concat(x))));
+    chips([{ key: "tag", label: l.tags, allLabel: l.allm, current: dlState.tags, dim, options: tags.map(x => [x, x]) }],
+      $("dl-filters"), (g, v) => {
+        dlState.tags = !v ? [] : dlState.tags.includes(v) ? dlState.tags.filter(x => x !== v) : dlState.tags.concat(v);
+        renderDownloads();
+      });
+    // Plegado: cerradas solo se ven las etiquetas activas y el botón para desplegar
+    const grp = $("dl-filters").querySelector(".grp");
+    if (!dlState.open) grp.querySelectorAll(".chip").forEach(b => { if (!b.classList.contains("on") || !b.dataset.v) b.hidden = true; });
+    const tog = document.createElement("button");
+    tog.className = "chip toggle";
+    tog.textContent = dlState.open ? l.tagsHide + " ▴" : `${l.tagsShow} (${tags.length}) ▾`;
+    tog.onclick = () => { dlState.open = !dlState.open; renderDownloads(); };
+    grp.appendChild(tog);
     $("downloads").innerHTML = list.length ? list.map(d => `<tr><td>${esc(t(d.name))}<div>${(d.tags || []).map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div></td><td>${esc(d.kind)}</td>
       <td><a href="${esc(d.url)}" target="_blank" rel="noopener">${l.open} ↗</a></td></tr>`).join("") : `<tr><td class="empty">${l.none}</td></tr>`;
   }

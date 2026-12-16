@@ -64,6 +64,8 @@ ul.plain{padding-left:20px;margin:0}ul.plain li{margin:6px 0}
 .chip{font:500 13px var(--sans);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink2);cursor:pointer}
 .chip:hover{border-color:var(--ink2)}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip.dim{opacity:.4}
+.chip.toggle{border-style:dashed;color:var(--ink)}
 
 /* Publications */
 .pubs{list-style:none;padding:0;margin:0}
