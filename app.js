@@ -77,12 +77,29 @@
   const $ = id => document.getElementById(id);
 
   // ---- Filters
-  const state = { pub: { type: "", topic: "", year: "" }, proj: { kind: "" } };
+  const state = { pub: { type: "", topics: [], year: "", q: "", open: false }, proj: { kind: "" } };
   function chips(groups, target, onPick) {
     target.innerHTML = groups.map(g => `<div class="grp"><span class="lbl">${g.label}</span>` +
       [["", g.allLabel]].concat(g.options).map(([v, lab]) =>
         `<button class="chip${(Array.isArray(g.current) ? (v ? g.current.includes(v) : !g.current.length) : g.current === v) ? " on" : ""}${(g.dim || []).includes(v) ? " dim" : ""}" data-g="${g.key}" data-v="${v}">${esc(lab)}</button>`).join("") + `</div>`).join("");
     target.querySelectorAll(".chip").forEach(b => b.onclick = () => onPick(b.dataset.g, b.dataset.v));
+  }
+
+  // Plegado de filtros: cerrados solo se ven los activos y un botón para desplegar
+  function fold(target, open, total, onToggle) {
+    const l = L[lang];
+    if (!open) target.querySelectorAll(".grp").forEach(g => {
+      let any = false;
+      g.querySelectorAll(".chip").forEach(b => { const keep = b.classList.contains("on") && b.dataset.v; b.hidden = !keep; any = any || keep; });
+      if (!any && target.querySelectorAll(".grp").length > 1) g.hidden = true;
+    });
+    const tog = document.createElement("button");
+    tog.className = "chip toggle";
+    tog.textContent = open ? l.tagsHide + " ▴" : `${l.tagsShow} (${total}) ▾`;
+    tog.onclick = onToggle;
+    const grps = target.querySelectorAll(".grp");
+    if (grps.length > 1) { const row = document.createElement("div"); row.className = "grp"; row.appendChild(tog); target.appendChild(row); }
+    else grps[0].appendChild(tog);
   }
 
   function renderPubs() {
@@ -91,12 +108,23 @@
     const inPer = (p, k) => { const r = PER.find(x => x[0] === k); return !r || (p.year >= r[1] && p.year <= r[2]); };
     const usedTypes = [...new Set(S.publications.map(p => p.type))];
     const usedTopics = [...new Set(S.publications.flatMap(p => p.topics))];
+    const q = norm(st.q.trim());
+    const text = p => norm([p.title, p.authors, p.venue, p.year, L.es.types[p.type], L.en.types[p.type]]
+      .concat(p.topics.flatMap(k => [L.es.topics[k], L.en.topics[k]])).join(" "));
+    // Publicaciones que cumplen búsqueda, tipo y periodo (los temas se aplican después, todos a la vez)
+    const byOthers = S.publications.filter(p => (!q || text(p).includes(q)) && (!st.type || p.type === st.type) && (!st.year || inPer(p, st.year)));
+    const dimTopics = usedTopics.filter(k => !st.topics.includes(k) && !byOthers.some(p => st.topics.concat(k).every(x => p.topics.includes(x))));
     chips([
       { key: "type", label: l.type, allLabel: l.all, current: st.type, options: usedTypes.map(k => [k, l.types[k]]) },
-      { key: "topic", label: l.topic, allLabel: l.allm, current: st.topic, options: usedTopics.map(k => [k, l.topics[k]]) },
+      { key: "topics", label: l.topic, allLabel: l.allm, current: st.topics, dim: dimTopics, options: usedTopics.map(k => [k, l.topics[k]]) },
       { key: "year", label: l.year, allLabel: l.allm, current: st.year, options: PER.map(x => [x[0], x[3]]) }
-    ], $("pub-filters"), (g, v) => { st[g] = v; renderPubs(); });
-    const list = S.publications.filter(p => (!st.type || p.type === st.type) && (!st.topic || p.topics.includes(st.topic)) && (!st.year || inPer(p, st.year)))
+    ], $("pub-filters"), (g, v) => {
+      if (g === "topics") st.topics = !v ? [] : st.topics.includes(v) ? st.topics.filter(x => x !== v) : st.topics.concat(v);
+      else st[g] = v;
+      renderPubs();
+    });
+    fold($("pub-filters"), st.open, usedTypes.length + usedTopics.length + PER.length, () => { st.open = !st.open; renderPubs(); });
+    const list = byOthers.filter(p => st.topics.every(k => p.topics.includes(k)))
       .sort((a, b) => b.year - a.year || (b.jcr ? 1 : 0) - (a.jcr ? 1 : 0));
     $("pub-list").innerHTML = list.length ? list.map(p => `<li><div class="yr">${p.year}</div><div>
         ${p.url ? `<a class="t" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : `<span class="t">${esc(p.title)}</span>`}
@@ -179,24 +207,19 @@
         dlState.tags = !v ? [] : dlState.tags.includes(v) ? dlState.tags.filter(x => x !== v) : dlState.tags.concat(v);
         renderDownloads();
       });
-    // Plegado: cerradas solo se ven las etiquetas activas y el botón para desplegar
-    const grp = $("dl-filters").querySelector(".grp");
-    if (!dlState.open) grp.querySelectorAll(".chip").forEach(b => { if (!b.classList.contains("on") || !b.dataset.v) b.hidden = true; });
-    const tog = document.createElement("button");
-    tog.className = "chip toggle";
-    tog.textContent = dlState.open ? l.tagsHide + " ▴" : `${l.tagsShow} (${tags.length}) ▾`;
-    tog.onclick = () => { dlState.open = !dlState.open; renderDownloads(); };
-    grp.appendChild(tog);
+    fold($("dl-filters"), dlState.open, tags.length, () => { dlState.open = !dlState.open; renderDownloads(); });
     $("downloads").innerHTML = list.length ? list.map(d => `<tr><td>${esc(t(d.name))}<div>${(d.tags || []).map(x => `<span class="tag">${esc(x)}</span>`).join("")}</div></td><td>${esc(d.kind)}</td>
       <td><a href="${esc(d.url)}" target="_blank" rel="noopener">${l.open} ↗</a></td></tr>`).join("") : `<tr><td class="empty">${l.none}</td></tr>`;
   }
   $("dl-q").addEventListener("input", e => { dlState.q = e.target.value; renderDownloads(); });
+  $("pub-q").addEventListener("input", e => { state.pub.q = e.target.value; renderPubs(); });
 
   function applyLang() {
     document.documentElement.lang = lang;
     const dict = lang === "en" ? EN : ES;
     document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (dict[k] != null) el.innerHTML = dict[k]; });
     $("dl-q").placeholder = lang === "en" ? "Search downloads…" : "Buscar en descargas…";
+    $("pub-q").placeholder = lang === "en" ? "Search publications: title, author, journal, year…" : "Buscar publicaciones: título, autor, revista, año…";
     document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
     renderPubs(); renderProjects(); renderRest();
   }
