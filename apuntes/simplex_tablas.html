@@ -1,0 +1,2082 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El simplex por tablas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout: el enunciado se queda pegado arriba en una banda estrecha y, debajo,
+   la secuencia continua de iteraciones; cada una es una tabla a la izquierda y
+   sus cuentas a la derecha. Una sola columna por debajo de 1000px. */
+:root {
+  /* Marca ETSII: azul oscuro #00549F, azul claro #00A9E0, verde #00A598; UPM #236DAC */
+  --etsii-azul-osc: #00549F;
+  --etsii-azul-clar: #00A9E0;
+  --etsii-verde: #00A598;
+  --upm-azul: #236DAC;
+
+  /* Semánticos (tema claro) */
+  --bg: #F4F7FB;
+  --superficie: #FFFFFF;
+  --superficie-2: #EDF2F9;
+  --fg: #0D1B2C;
+  --suave: #56687E;
+  --linea: #D3DEEB;
+  --primario: #00549F;        /* columna que entra */
+  --sobre-primario: #FFFFFF;
+  --primario-tenue: #E3EEF8;
+  --direccion: #0089B8;       /* fila que sale */
+  --direccion-tenue: #DFF1F8;
+  --objetivo: #00806F;        /* función objetivo z */
+  --objetivo-tenue: #DDF1EE;
+  --restriccion: #236DAC;
+  --alerta: #B23A22;
+  --alerta-tenue: #FBEAE5;
+  --sombra: 0 1px 2px rgba(13, 27, 44, .06), 0 8px 24px -12px rgba(13, 27, 44, .18);
+  --sombra-banda: 0 6px 18px -10px rgba(13, 27, 44, .35);
+
+  --f-titulo: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-dato: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Alto real de la banda del enunciado; lo mide el JS y de él cuelga la
+     separación de todo lo que se queda pegado debajo. */
+  --alto-banda: 6rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1420;
+    --superficie: #111E2C;
+    --superficie-2: #16273A;
+    --fg: #E7EFF8;
+    --suave: #93A6BC;
+    --linea: #24384F;
+    --primario: #4FA3E8;
+    --sobre-primario: #06121D;
+    --primario-tenue: #16293D;
+    --direccion: #37C3EC;
+    --direccion-tenue: #10303E;
+    --objetivo: #2DCBBB;
+    --objetivo-tenue: #0F2F2C;
+    --restriccion: #6AA7DD;
+    --alerta: #FF9377;
+    --alerta-tenue: #35201B;
+    --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .6);
+    --sombra-banda: 0 6px 18px -10px rgba(0, 0, 0, .8);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1420;
+  --superficie: #111E2C;
+  --superficie-2: #16273A;
+  --fg: #E7EFF8;
+  --suave: #93A6BC;
+  --linea: #24384F;
+  --primario: #4FA3E8;
+  --sobre-primario: #06121D;
+  --primario-tenue: #16293D;
+  --direccion: #37C3EC;
+  --direccion-tenue: #10303E;
+  --objetivo: #2DCBBB;
+  --objetivo-tenue: #0F2F2C;
+  --restriccion: #6AA7DD;
+  --alerta: #FF9377;
+  --alerta-tenue: #35201B;
+  --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .6);
+  --sombra-banda: 0 6px 18px -10px rgba(0, 0, 0, .8);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-texto);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+.envoltorio {
+  max-width: 1400px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 2.5rem;
+}
+
+/* ---------- Cabecera (se va con el scroll) ---------- */
+.cabecera { padding-block: 1.6rem .9rem; }
+.sello {
+  font-family: var(--f-dato); font-size: .7rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--primario); font-weight: 600;
+}
+h1 {
+  font-family: var(--f-titulo); font-weight: 600;
+  font-size: clamp(1.6rem, 4.2vw, 2.3rem); line-height: 1.15;
+  margin: .3rem 0 .5rem; text-wrap: balance; letter-spacing: -.01em;
+}
+.intro summary {
+  cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--primario);
+  padding: .25rem 0; list-style-position: outside;
+}
+.intro summary::marker { color: var(--primario); }
+.intro summary .cerrar, .intro[open] summary .abrir { display: none; }
+.intro[open] summary .cerrar { display: inline; }
+.entradilla {
+  margin: .35rem 0 .1rem; color: var(--suave);
+  columns: 2 25rem; column-gap: 2.2rem;
+}
+.entradilla strong { color: var(--fg); font-weight: 500; }
+
+/* ---------- Banda fija con el enunciado ---------- */
+.banda {
+  position: sticky; top: 0; z-index: 30;
+  background: var(--superficie);
+  border: 1px solid var(--linea); border-radius: 10px;
+  box-shadow: var(--sombra-banda);
+  padding: .6rem .8rem .55rem;
+  margin-bottom: 1.1rem;
+  max-height: 72vh; overflow-y: auto;
+}
+/* Con el panel de generar/editar abierto la banda deja de ser fija: es un panel
+   de trabajo, no un rótulo, y pegado se comería media pantalla. */
+body.editando .banda,
+.banda:has(> details.caja-ajustes[open]) {   /* lo segundo actúa en el acto; lo primero es el respaldo */
+  position: static; max-height: none; overflow: visible;
+}
+.banda-fila { display: flex; flex-wrap: wrap; gap: .45rem .9rem; align-items: center; }
+.plegar {
+  flex: none; display: inline-flex; align-items: center; gap: .3rem;
+  font-family: var(--f-dato); font-size: .72rem; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--primario); background: transparent; border-color: transparent;
+  padding: .25rem .4rem;
+}
+.plegar:hover:not(:disabled) { background: var(--primario-tenue); border-color: transparent; }
+.plegar .flecha { transition: transform .15s; display: inline-block; }
+body.plegado .plegar .flecha { transform: rotate(-90deg); }
+/* Plegado: queda la función objetivo y el tamaño del problema, nada más. */
+.enunciado .resumen { display: none; }
+body.plegado .enunciado .trozo:not(.obj):not(.resumen) { display: none; }
+body.plegado .enunciado .resumen { display: inline-block; }
+body.plegado .enunciado .obj {
+  display: inline-block; max-width: 52ch; overflow: hidden; text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+body.plegado .caja-ajustes { display: none; }
+.banda-fila + .banda-fila { margin-top: .5rem; }
+.enunciado {
+  display: flex; flex-wrap: wrap; gap: .3rem .45rem; align-items: center;
+  font-family: var(--f-dato); font-size: .84rem; font-variant-numeric: tabular-nums;
+  flex: 1; min-width: 14rem;
+}
+.enunciado .trozo {
+  padding: .1rem .45rem; border-radius: 5px;
+  background: var(--superficie-2); white-space: nowrap;
+}
+.enunciado .trozo.obj {
+  background: var(--objetivo-tenue); color: var(--objetivo); font-weight: 600;
+  border: 1px solid var(--objetivo);
+}
+.enunciado .trozo.pos { color: var(--suave); background: transparent; }
+/* Las «≥» y las «=» son las que piden variable artificial: se marcan. */
+.enunciado .trozo.dura { border-left: 3px solid var(--restriccion); }
+.banda .acciones { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-left: auto; }
+.banda .marcador {
+  font-family: var(--f-dato); font-size: .78rem; color: var(--suave);
+  white-space: nowrap; padding-right: .2rem;
+}
+.banda .marcador b { color: var(--objetivo); font-weight: 600; }
+details.caja-ajustes { margin-top: .45rem; border-top: 1px solid var(--linea); padding-top: .4rem; }
+details.caja-ajustes > summary {
+  cursor: pointer; font-size: .78rem; font-weight: 600; color: var(--primario);
+  list-style-position: outside;
+}
+details.caja-ajustes > summary::marker { color: var(--primario); }
+.rejilla-ajustes {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: .9rem 1.4rem; margin-top: .7rem;
+}
+.rejilla-ajustes h3.sub { margin-top: 0; }
+
+/* ---------- Secuencia de iteraciones ---------- */
+.bloque {
+  display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 1rem; align-items: start; margin-bottom: 1.1rem;
+  scroll-margin-top: calc(var(--alto-banda) + .9rem);
+}
+/* La tabla acompaña a sus cuentas: se queda pegada bajo la banda del enunciado
+   mientras se baja por la columna de la derecha, que siempre es más larga. */
+.col-tabla { position: sticky; top: calc(var(--alto-banda) + .6rem); }
+@media (max-width: 1000px) {
+  .bloque { grid-template-columns: minmax(0, 1fr); }
+  .col-tabla { position: static; }
+}
+@media (max-height: 760px) { .col-tabla { position: static; } }
+
+.tarjeta {
+  background: var(--superficie); border: 1px solid var(--linea);
+  border-radius: 10px; box-shadow: var(--sombra);
+}
+.tarjeta + .tarjeta { margin-top: 1rem; }
+.tarjeta-cuerpo { padding: .9rem 1rem 1.05rem; }
+
+.paso-cab {
+  display: flex; align-items: baseline; gap: .55rem; flex-wrap: wrap;
+  padding: .55rem 1rem; border-bottom: 1px solid var(--linea);
+  background: var(--superficie-2); border-radius: 10px 10px 0 0;
+}
+.paso-num {
+  font-family: var(--f-dato); font-size: .72rem; font-weight: 600;
+  color: var(--primario); letter-spacing: .08em;
+}
+.paso-tit { font-weight: 600; font-size: .94rem; margin: 0; }
+.paso-pista { margin-left: auto; font-size: .76rem; color: var(--suave); font-family: var(--f-dato); }
+
+h3.sub {
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .09em;
+  color: var(--suave); font-weight: 600; margin: 1rem 0 .4rem;
+}
+h3.sub:first-child { margin-top: 0; }
+p { margin: .5rem 0; }
+.nota { font-size: .84rem; color: var(--suave); }
+code { font-family: var(--f-dato); font-size: .92em; background: var(--superficie-2); padding: 0 .25em; border-radius: 4px; }
+
+/* ---------- Fórmulas y vectores ---------- */
+.formula {
+  font-family: var(--f-dato); font-size: .84rem; background: var(--superficie-2);
+  border-left: 3px solid var(--primario); border-radius: 0 6px 6px 0;
+  padding: .5rem .65rem; margin: .5rem 0; overflow-x: auto;
+  font-variant-numeric: tabular-nums; white-space: pre-wrap;
+}
+.formula.verde { border-left-color: var(--objetivo); }
+.formula.alerta { border-left-color: var(--alerta); background: var(--alerta-tenue); }
+
+.vector { display: flex; flex-wrap: wrap; gap: .3rem; font-family: var(--f-dato); }
+.comp {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 54px; padding: .28rem .4rem; border-radius: 6px;
+  background: var(--superficie-2); border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+.comp .et { font-size: .68rem; color: var(--suave); }
+.comp .vl { font-size: .88rem; font-weight: 500; }
+.comp.basica { background: var(--primario-tenue); border-color: var(--primario); }
+.comp.basica .et, .comp.basica .vl { color: var(--primario); }
+.comp.nula .vl { color: var(--suave); }
+.comp.neg .vl { color: var(--alerta); }
+.comp.zeta { background: var(--objetivo-tenue); border-color: var(--objetivo); }
+.comp.zeta .et, .comp.zeta .vl { color: var(--objetivo); }
+.comp.pasiva { opacity: .58; }
+.comp.arti { background: var(--alerta-tenue); }
+.comp.arti .et { color: var(--alerta); }
+
+.filas { display: grid; gap: .28rem; margin: .45rem 0; }
+.fila {
+  display: flex; justify-content: space-between; gap: .8rem; align-items: baseline;
+  font-size: .86rem; padding: .28rem .5rem; border-radius: 5px;
+  background: var(--superficie-2);
+}
+.fila .k { color: var(--suave); white-space: nowrap; }
+.fila .v { font-family: var(--f-dato); font-variant-numeric: tabular-nums; text-align: right; }
+.fila.marcada { background: var(--primario-tenue); }
+.fila.marcada .k, .fila.marcada .v { color: var(--primario); font-weight: 500; }
+.fila.pulsable { cursor: pointer; transition: background-color .12s, box-shadow .12s; }
+.fila.pulsable:hover { background: var(--primario-tenue); }
+.fila.pulsable:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
+.fila.elegida { box-shadow: inset 0 0 0 1.6px var(--primario); }
+.fila.apagada { opacity: .55; }
+.etiq {
+  font-family: var(--f-dato); font-size: .66rem; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; padding: .05rem .3rem; border-radius: 4px;
+  background: var(--superficie); border: 1px solid var(--linea); color: var(--suave);
+  white-space: nowrap;
+}
+.etiq.sug { color: var(--objetivo); border-color: var(--objetivo); background: var(--objetivo-tenue); }
+.etiq.mal { color: var(--alerta); border-color: var(--alerta); background: var(--alerta-tenue); }
+.etiq.ok { color: var(--primario); border-color: var(--primario); background: var(--primario-tenue); }
+.etiq.fase { color: var(--restriccion); border-color: var(--restriccion); background: var(--superficie-2); }
+
+/* Rejilla y no flex: con varios párrafos, en fila se ponían uno al lado de otro. */
+.veredicto {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 .55rem;
+  align-items: start;
+  padding: .55rem .65rem; border-radius: 7px; font-size: .86rem; margin: .5rem 0;
+  background: var(--primario-tenue); border: 1px solid var(--primario);
+}
+.veredicto .icono { grid-column: 1; grid-row: 1; }
+.veredicto p { grid-column: 2; }
+.veredicto.fin { background: var(--objetivo-tenue); border-color: var(--objetivo); }
+.veredicto.aviso { background: var(--alerta-tenue); border-color: var(--alerta); }
+.veredicto .icono { font-family: var(--f-dato); font-weight: 600; flex: none; }
+.veredicto p { margin: 0; }
+.veredicto p + p { margin-top: .3rem; }
+
+/* ---------- Controles ---------- */
+.controles { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: flex-end; }
+.campo { display: flex; flex-direction: column; gap: .2rem; }
+.campo label { font-size: .72rem; color: var(--suave); font-weight: 500; }
+input[type="number"], input[type="text"] {
+  width: 88px; padding: .3rem .45rem; font-family: var(--f-dato); font-size: .88rem;
+  border: 1px solid var(--linea); border-radius: 6px;
+  background: var(--superficie); color: var(--fg);
+}
+select {
+  padding: .3rem .45rem; font-family: var(--f-dato); font-size: .88rem;
+  border: 1px solid var(--linea); border-radius: 6px;
+  background: var(--superficie); color: var(--fg);
+}
+.casilla { display: flex; align-items: center; gap: .4rem; font-size: .82rem; color: var(--suave); }
+.casilla input { accent-color: var(--primario); }
+button {
+  font: inherit; font-size: .83rem; font-weight: 500; cursor: pointer;
+  padding: .35rem .7rem; border-radius: 6px;
+  border: 1px solid var(--linea); background: var(--superficie); color: var(--fg);
+}
+button:hover:not(:disabled) { border-color: var(--primario); color: var(--primario); }
+button.principal {
+  background: var(--primario); border-color: var(--primario); color: var(--sobre-primario);
+}
+button.principal:hover:not(:disabled) {
+  filter: brightness(1.08); color: var(--sobre-primario); border-color: var(--primario);
+}
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--direccion); outline-offset: 2px;
+}
+.fila-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+.aviso-copia { font-size: .78rem; color: var(--objetivo); }
+
+/* ---------- Editor de coeficientes ---------- */
+#editor-coef { overflow-x: auto; }
+table.coef-tabla { border-collapse: collapse; margin: .2rem 0 .4rem; }
+table.coef-tabla th, table.coef-tabla td { padding: .12rem .22rem; text-align: center; }
+table.coef-tabla thead th {
+  font-family: var(--f-dato); font-size: .74rem; font-weight: 600; color: var(--suave);
+}
+table.coef-tabla tbody th {
+  font-family: var(--f-dato); font-size: .78rem; font-weight: 600;
+  color: var(--primario); text-align: right; padding-right: .4rem; white-space: nowrap;
+}
+table.coef-tabla input {
+  width: 3.6rem; padding: .22rem .3rem; text-align: right;
+  font-family: var(--f-dato); font-size: .83rem;
+  color: var(--fg); background: var(--superficie);
+  border: 1px solid var(--linea); border-radius: 5px;
+}
+table.coef-tabla input:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
+table.coef-tabla td.rel { font-family: var(--f-dato); color: var(--suave); }
+table.coef-tabla td.rel select { padding: .18rem .2rem; font-size: .82rem; }
+
+/* ---------- Tabla del simplex ---------- */
+.tabla-caja { overflow-x: auto; padding-bottom: .15rem; }
+table.simplex {
+  border-collapse: collapse; font-family: var(--f-dato); font-size: .84rem;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+table.simplex th, table.simplex td { padding: .28rem .45rem; text-align: right; border: 0; }
+table.simplex thead th {
+  font-size: .75rem; font-weight: 600; color: var(--suave);
+  border-bottom: 1px solid var(--linea);
+}
+table.simplex .c-base { text-align: left; color: var(--primario); font-weight: 600; border-right: 1px solid var(--linea); }
+table.simplex .c-val { border-right: 1px solid var(--linea); }
+table.simplex .c-fila {
+  text-align: left; color: var(--suave); font-size: .74rem;
+  border-left: 1px solid var(--linea); padding-left: .55rem;
+}
+table.simplex .c-raz { border-left: 1px solid var(--linea); padding-left: .55rem; }
+table.simplex tr.ult0 td, table.simplex tr.ult0 th { border-bottom: 1px solid var(--linea); }
+table.simplex tr.z .c-base { color: var(--objetivo); font-size: .76rem; }
+/* La fila 0 de la otra fase viaja de paquete: se ve, pero no manda. */
+table.simplex tr.z.pasiva td, table.simplex tr.z.pasiva th { opacity: .58; }
+table.simplex th.c-base.arti { color: var(--alerta); }
+/* Las artificiales no son columnas del problema original: van detras de una raya. */
+table.simplex td.art, table.simplex th.art { border-left: 1px dashed var(--linea); }
+table.simplex th.art { font-style: italic; }
+table.simplex tr.ult td, table.simplex tr.ult th { border-bottom: 1px solid var(--linea); }
+table.simplex td.cero { color: var(--suave); }
+table.simplex td.neg { color: var(--alerta); }
+table.simplex td.col-entra, table.simplex th.col-entra { background: var(--primario-tenue); }
+table.simplex tr.fila-sale td, table.simplex tr.fila-sale th { background: var(--direccion-tenue); }
+/* El pivote manda sobre el resalte de su fila y de su columna. */
+table.simplex tbody tr td.pivote {
+  background: var(--primario); color: var(--sobre-primario); font-weight: 600; border-radius: 4px;
+}
+table.simplex th.pulsable { cursor: pointer; }
+table.simplex th.pulsable:hover { color: var(--primario); text-decoration: underline; }
+table.simplex tr.pulsa-fila { cursor: pointer; }
+table.simplex tr.pulsa-fila:hover td, table.simplex tr.pulsa-fila:hover th { background: var(--direccion-tenue); }
+table.simplex .c-raz.min { color: var(--direccion); font-weight: 600; }
+.tabla-pie { font-size: .8rem; color: var(--suave); margin-top: .55rem; }
+.tabla-pie b { color: var(--fg); font-weight: 500; }
+.tarjeta.actual { border-color: var(--primario); }
+.tarjeta.actual > .paso-cab { background: var(--primario-tenue); }
+
+footer {
+  margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--linea);
+  font-size: .8rem; color: var(--suave);
+}
+sub { font-size: .72em; }
+sup { font-size: .72em; }
+</style>
+</head>
+<body>
+<div class="envoltorio">
+
+<header class="cabecera">
+  <div class="sello">Programación Lineal · ETSII–UPM</div>
+  <h1>El simplex por tablas</h1>
+  <details class="intro" id="intro" open>
+    <summary>
+      <span class="abrir">Qué hace esta página</span>
+      <span class="cerrar">Ocultar la presentación</span>
+    </summary>
+    <p class="entradilla">
+      La tabla del simplex de los capítulos 2 y 3, con las cuentas hechas en
+      <strong>fracciones exactas</strong> y las operaciones por filas escritas al lado de cada fila,
+      igual que en los apuntes. Admite restricciones <strong>≤, ≥ y =</strong>: cuando hace falta,
+      monta el problema auxiliar P′ con variables artificiales y resuelve por el <strong>método de
+      las dos fases</strong>, con las dos filas 0 arrastradas a la vez, y avisa cuando el problema
+      resulta <strong>no factible</strong>.
+      Genera un problema al azar o edita el tuyo; la página aplica el <strong>criterio de
+      optimalidad</strong>, propone el pivote con la <strong>regla de entrada</strong> y la
+      <strong>regla de salida</strong>, y tú decides: aceptas la sugerencia, eliges a mano qué
+      variable entra y cuál sale, o pides todas las tablas de golpe hasta la óptima.
+      Las elecciones que no siguen las reglas también se dejan hacer, avisando de lo que pasa.
+    </p>
+  </details>
+</header>
+
+<!-- ======== Banda fija: el enunciado siempre a la vista ======== -->
+<div class="banda" id="banda">
+  <div class="banda-fila">
+    <button class="plegar" id="btn-plegar" aria-expanded="true" aria-controls="enunciado"
+            title="Plegar el enunciado y dejar solo la función objetivo">
+      <span class="flecha" aria-hidden="true">▾</span><span id="txt-plegar">Enunciado</span>
+    </button>
+    <div class="enunciado" id="enunciado"></div>
+    <div class="acciones">
+      <span class="marcador" id="marcador"></span>
+      <button id="btn-resolver">Todas las tablas</button>
+      <button id="btn-deshacer">Deshacer</button>
+      <button id="btn-reiniciar">Reiniciar</button>
+      <button id="btn-latex">Copiar en LaTeX</button>
+      <span class="aviso-copia" id="aviso-copia"></span>
+    </div>
+  </div>
+
+  <details class="caja-ajustes" id="caja-ajustes">
+    <summary>Generar un problema al azar, editar los coeficientes y ver la forma estándar</summary>
+    <div class="rejilla-ajustes">
+
+      <div>
+        <h3 class="sub">Generador</h3>
+        <div class="controles">
+          <div class="campo">
+            <label for="gen-n">Variables (n)</label>
+            <input type="number" id="gen-n" min="2" max="6" step="1" value="3">
+          </div>
+          <div class="campo">
+            <label for="gen-m">Restricciones (m)</label>
+            <input type="number" id="gen-m" min="1" max="5" step="1" value="3">
+          </div>
+          <div class="campo">
+            <label for="gen-rango">Coeficientes hasta</label>
+            <input type="number" id="gen-rango" min="2" max="20" step="1" value="8">
+          </div>
+        </div>
+        <div class="controles" style="margin-top:.6rem">
+          <div class="campo">
+            <label for="gen-tipos">Restricciones</label>
+            <select id="gen-tipos">
+              <option value="mezcla" selected>mezcla ≤ ≥ = (cap. 3)</option>
+              <option value="menor">todas ≤ (cap. 2)</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="gen-meta">Lo que debe salir</label>
+            <select id="gen-meta">
+              <option value="optima" selected>óptimo acotado</option>
+              <option value="nofactible">problema no factible</option>
+              <option value="noacotada">problema no acotado</option>
+              <option value="cualquiera">lo que salga</option>
+            </select>
+          </div>
+        </div>
+        <div class="controles" style="margin-top:.6rem">
+          <label class="casilla"><input type="checkbox" id="gen-neg" checked> negativos en A</label>
+          <label class="casilla"><input type="checkbox" id="gen-varias" checked> dos iteraciones o más</label>
+        </div>
+        <div class="fila-botones">
+          <button class="principal" id="btn-azar">Generar aleatorio</button>
+          <button id="btn-libro">Ejemplo cap. 2</button>
+          <button id="btn-libro3">Ejemplo cap. 3</button>
+          <button id="btn-libro3nf">No factible</button>
+        </div>
+        <p class="nota" id="nota-gen"></p>
+      </div>
+
+      <div>
+        <h3 class="sub">Coeficientes <span style="text-transform:none;letter-spacing:0">(se admiten fracciones: 3/2)</span></h3>
+        <div id="editor-coef"></div>
+        <div id="aviso-coef"></div>
+        <p class="nota">Cada restricción lleva su sentido: con «≤» basta una holgura y la base de
+           partida es trivial; con «≥» la holgura va restando y hace falta una variable artificial,
+           y con «=» solo la artificial. Si escribes un b &lt; 0, esa restricción se multiplica por
+           −1 y cambia de sentido, que es como se consigue b ≥ 0 sin tocar el problema.</p>
+      </div>
+
+      <div>
+        <h3 class="sub">Forma estándar y lectura de la tabla</h3>
+        <div class="formula" id="form-estandar"></div>
+        <div class="filas">
+          <div class="fila"><span class="k">F0, columna «valor»</span><span class="v">−z(B)</span></div>
+          <div class="fila"><span class="k">F0, resto de columnas</span><span class="v">V<sup>B</sup><sub>j</sub></span></div>
+          <div class="fila"><span class="k">F1…Fm, columna «valor»</span><span class="v">u<sup>B</sup><sub>i</sub></span></div>
+          <div class="fila"><span class="k">F1…Fm, resto</span><span class="v">p<sup>B</sup><sub>ij</sub></span></div>
+          <div class="fila"><span class="k">fila «fase 1»</span><span class="v">−z′ y V<sup>B′</sup> de P′</span></div>
+          <div class="fila"><span class="k">fila «fase 2»</span><span class="v">−z y V<sup>B</sup> de P</span></div>
+          <div class="fila"><span class="k">columnas a<sub>i</sub> en la fase 2</span><span class="v">−π<sup>B</sup><sub>i</sub> y B<sup>−1</sup></span></div>
+        </div>
+        <p class="nota" id="nota-dim"></p>
+        <div class="controles" style="margin-top:.5rem">
+          <div class="campo">
+            <label for="sel-modo">Números</label>
+            <select id="sel-modo">
+              <option value="frac" selected>Fracciones exactas</option>
+              <option value="dec">Decimales</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="sel-dec">Decimales</label>
+            <select id="sel-dec">
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </details>
+</div>
+
+<!-- ======== La secuencia de tablas ======== -->
+<div id="lista-tablas"></div>
+
+<footer>
+  Apuntes de Programación Lineal · Capítulo 2, «Método del simplex», y capítulo 3, «Método de las
+  dos fases». Los ejemplos de salida son los de esos capítulos, con sus mismas tablas y sus mismas
+  operaciones por filas, incluido el problema no factible de la última sección del capítulo 3.
+  Las cuentas se hacen siempre en fracciones exactas, con enteros de precisión ilimitada.
+</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   1. Fracciones exactas (BigInt): las cuentas del simplex
+      encadenan divisiones, y con coma flotante los ceros dejan
+      de ser ceros. Aquí 1/3 es 1/3 para siempre.
+   ============================================================ */
+function mcd(a, b) {
+  a = a < 0n ? -a : a; b = b < 0n ? -b : b;
+  while (b) { const t = a % b; a = b; b = t; }
+  return a;
+}
+class F {
+  constructor(n, d) {
+    n = BigInt(n); d = d === undefined ? 1n : BigInt(d);
+    if (d === 0n) throw new Error("división por cero");
+    if (d < 0n) { n = -n; d = -d; }
+    const g = mcd(n, d) || 1n;
+    this.n = n / g; this.d = d / g;
+  }
+  suma(o)  { return new F(this.n * o.d + o.n * this.d, this.d * o.d); }
+  resta(o) { return new F(this.n * o.d - o.n * this.d, this.d * o.d); }
+  por(o)   { return new F(this.n * o.n, this.d * o.d); }
+  entre(o) { return new F(this.n * o.d, this.d * o.n); }
+  neg()    { return new F(-this.n, this.d); }
+  abs()    { return this.n < 0n ? this.neg() : this; }
+  inv()    { return new F(this.d, this.n); }
+  esCero() { return this.n === 0n; }
+  esUno()  { return this.n === this.d; }
+  signo()  { return this.n > 0n ? 1 : (this.n < 0n ? -1 : 0); }
+  cmp(o)   { const v = this.n * o.d - o.n * this.d; return v > 0n ? 1 : (v < 0n ? -1 : 0); }
+  aNum()   { return Number(this.n) / Number(this.d); }
+}
+const CERO = new F(0), UNO = new F(1), MENOS_UNO = new F(-1);
+
+/* Lee «3», «-2», «3/2», «1.5» o «1,5». Devuelve null si no se entiende. */
+function leeF(txt) {
+  const s = String(txt).trim().replace(/−/g, "-").replace(/\s+/g, "").replace(",", ".");
+  if (s === "" || s === "-") return null;
+  let mm = s.match(/^(-?\d+)\/(-?\d+)$/);
+  if (mm) { if (BigInt(mm[2]) === 0n) return null; return new F(BigInt(mm[1]), BigInt(mm[2])); }
+  mm = s.match(/^(-?)(\d*)\.(\d+)$/);
+  if (mm) {
+    const sg = mm[1] === "-" ? -1n : 1n;
+    const dec = mm[3];
+    return new F(sg * BigInt((mm[2] || "0") + dec), 10n ** BigInt(dec.length));
+  }
+  if (/^-?\d+$/.test(s)) return new F(BigInt(s));
+  return null;
+}
+
+let MODO_NUM = "frac";
+let DEC = 2;
+const menos = t => String(t).replace(/-/g, "−");
+
+function txtF(f) {
+  if (MODO_NUM === "frac") {
+    if (f.d === 1n) return menos(f.n.toString());
+    return menos(f.n.toString()) + "/" + f.d.toString();
+  }
+  if (f.esCero()) return "0";
+  return menos(parseFloat(f.aNum().toFixed(DEC)).toString());
+}
+function txtTeX(f) {
+  return f.d === 1n ? f.n.toString() : f.n.toString() + "/" + f.d.toString();
+}
+
+/* ============================================================
+   2. El problema: coeficientes, sentido de cada restricción y
+      columnas de la forma estándar (x, holguras, artificiales)
+   ============================================================ */
+const PROB_LIBRO = {
+  titulo: "Ejemplo del método del simplex (capítulo 2)",
+  c: ["2", "1", "3"],
+  A: [["4", "2", "1"], ["2", "6", "-1"], ["1", "0", "2"]],
+  b: ["60", "20", "10"],
+  rel: ["<=", "<=", "<="],
+};
+const PROB_2FASES = {
+  titulo: "Ejemplo del método de las dos fases (capítulo 3)",
+  c: ["1", "2", "3"],
+  A: [["1", "1", "1"], ["3", "2", "2"], ["1", "0", "1"]],
+  b: ["16", "26", "10"],
+  rel: ["<=", "=", ">="],
+};
+const PROB_NOFACT = {
+  titulo: "Problema no factible (capítulo 3)",
+  c: ["3", "2", "1", "2"],
+  A: [["1", "3", "0", "0"], ["2", "1", "3", "1"], ["2", "1", "1", "0"]],
+  b: ["60", "10", "50"],
+  rel: ["=", "<=", ">="],
+};
+
+const estado = {
+  P: null,          // { c:[F], A:[[F]], b:[F], rel:[str], cols:[...], volteadas:[i] }
+  crudo: null,      // los coeficientes tal y como se escriben en el editor
+  tablas: [],       // [{ T, pivot:{r,j}|null, ajuste:bool }]
+  entra: null,      // columna elegida para entrar (índice global)
+  sale: null,       // fila elegida para salir (1..m)
+  firmaEditor: "",
+  nota: "",
+};
+
+/* Las columnas de la tabla, en orden: x, holguras, artificiales. */
+let COLS = [];
+
+const $ = id => document.getElementById(id);
+const nVar = () => estado.P.c.length;
+const nRes = () => estado.P.b.length;
+const simboloRel = r => (r === "<=" ? "≤" : (r === ">=" ? "≥" : "="));
+
+function nombreVar(j, html) {
+  const c = COLS[j];
+  if (!c) return "?";
+  return html === false ? c.t + c.k : c.t + "<sub>" + c.k + "</sub>";
+}
+function nombreTeX(j) {
+  const c = COLS[j];
+  return "$" + c.t + "_" + c.k + "$";
+}
+/* Índice de columna de la holgura o la artificial de la restricción i. */
+function colDe(t, i) { return COLS.findIndex(c => c.t === t && c.fila === i); }
+function colDeEn(cols, t, i) { return cols.findIndex(c => c.t === t && c.fila === i); }
+
+function columnas(P) {
+  const cols = [];
+  for (let j = 0; j < P.c.length; j++) cols.push({ t: "x", k: j + 1, fila: -1 });
+  for (let i = 0; i < P.b.length; i++) if (P.rel[i] !== "=") cols.push({ t: "h", k: i + 1, fila: i });
+  for (let i = 0; i < P.b.length; i++) if (P.rel[i] !== "<=") cols.push({ t: "a", k: i + 1, fila: i });
+  return cols;
+}
+
+/* Con b < 0 la restricción se multiplica por −1 y cambia de sentido: así todos
+   los términos independientes son ≥ 0 y la base de partida es factible. */
+function problemaDesde(crudo) {
+  const rel = (crudo.rel || crudo.b.map(() => "<=")).slice();
+  const P = {
+    c: crudo.c.map(v => leeF(v) || CERO),
+    A: crudo.A.map(f => f.map(v => leeF(v) || CERO)),
+    b: crudo.b.map(v => leeF(v) || CERO),
+    rel, volteadas: [],
+  };
+  for (let i = 0; i < P.b.length; i++) {
+    if (P.b[i].signo() < 0) {
+      P.A[i] = P.A[i].map(v => v.neg());
+      P.b[i] = P.b[i].neg();
+      P.rel[i] = P.rel[i] === "<=" ? ">=" : (P.rel[i] === ">=" ? "<=" : "=");
+      P.volteadas.push(i);
+    }
+  }
+  P.cols = columnas(P);
+  return P;
+}
+
+/* ============================================================
+   3. La tabla: construcción, pivote y análisis
+   ============================================================ */
+const PRIMAS = ["", "′", "″", "‴", "⁗"];
+const SUPER = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+const SUBI = { 1: "₁", 2: "₂" };
+function primas(k) {
+  if (k < PRIMAS.length) return PRIMAS[k];
+  return "⁽" + String(k).split("").map(d => SUPER[d]).join("") + "⁾";
+}
+function primasTeX(k) {
+  return k <= 3 ? "'".repeat(k) : "^{(" + k + ")}";
+}
+/* F0′₁, F2‴, F0''''_2… el rótulo de una fila: número, primas y, si el problema
+   tiene dos fases, el subíndice de la fila 0 a la que pertenece. */
+function rotuloFila(i, k, sub, tex) {
+  const pr = tex ? primasTeX(k) : primas(k);
+  const s = sub ? (tex ? "_" + sub : SUBI[sub]) : "";
+  return "F" + i + pr + s;
+}
+
+/* Tabla 0: los datos (b, A y las filas 0 sin ajustar). Si no hay artificiales,
+   esta misma tabla es ya la de la base de partida, como en el capítulo 2. */
+function tablaDatos(P) {
+  const n = P.c.length, m = P.b.length, cols = P.cols, N = cols.length;
+  const hayArt = cols.some(c => c.t === "a");
+  const cPrima = cols.map(c => (c.t === "a" ? MENOS_UNO : CERO));   // c′: −1 en las artificiales
+  const cOrig = cols.map(c => (c.t === "x" ? P.c[c.k - 1] : CERO)); // c del problema original
+  const M = [hayArt ? cPrima : cOrig], val = [CERO];
+  for (let i = 0; i < m; i++) {
+    M.push(cols.map(c => {
+      if (c.t === "x") return P.A[i][c.k - 1];
+      if (c.fila !== i) return CERO;
+      if (c.t === "h") return P.rel[i] === "<=" ? UNO : MENOS_UNO;
+      return UNO;
+    }));
+    val.push(P.b[i]);
+  }
+  const base = [];
+  for (let i = 0; i < m; i++) base.push(colDeEn(cols, P.rel[i] === "<=" ? "h" : "a", i));
+  const T = {
+    m, n, N, M, val, base, cols, iter: 0,
+    dosFases: hayArt,
+    fase: hayArt ? 1 : 2,
+    sub0: hayArt ? 1 : 0,
+    cruda: hayArt,
+    extra: hayArt ? { M: cOrig, val: CERO, sub: 2, ops: "F0₂", opsTeX: "F0_2" } : null,
+    ops: [], opsTeX: [],
+  };
+  for (let i = 0; i <= m; i++) {
+    T.ops.push(rotuloFila(i, 0, i === 0 ? T.sub0 : 0, false));
+    T.opsTeX.push(rotuloFila(i, 0, i === 0 ? T.sub0 : 0, true));
+  }
+  return T;
+}
+
+/* Tabla 1: la fila 0 de la fase 1 ajustada a la base de partida. Como c′ᴮ = −1
+   en cada artificial básica, V^{B′} = c′ + Σ A_i de esas filas: F0′₁ = F0₁ + F2′ + F3′. */
+function tablaBase(T0) {
+  if (!T0.cruda) return T0;
+  const filasArt = [];
+  for (let i = 1; i <= T0.m; i++) if (T0.cols[T0.base[i - 1]].t === "a") filasArt.push(i);
+  let f0 = T0.M[0].slice(), v0 = T0.val[0];
+  filasArt.forEach(i => {
+    f0 = f0.map((v, k) => v.suma(T0.M[i][k]));
+    v0 = v0.suma(T0.val[i]);
+  });
+  const sumas = tex => filasArt.map(i => " + " + rotuloFila(i, 1, 0, tex)).join("");
+  const ops = [rotuloFila(0, 1, 1, false) + " = " + rotuloFila(0, 0, 1, false) + sumas(false)];
+  const opsTeX = [rotuloFila(0, 1, 1, true) + " = " + rotuloFila(0, 0, 1, true) + sumas(true)];
+  for (let i = 1; i <= T0.m; i++) {
+    ops.push(rotuloFila(i, 1, 0, false) + " = " + rotuloFila(i, 0, 0, false));
+    opsTeX.push(rotuloFila(i, 1, 0, true) + " = " + rotuloFila(i, 0, 0, true));
+  }
+  return {
+    m: T0.m, n: T0.n, N: T0.N, cols: T0.cols, dosFases: true, fase: 1, sub0: 1, cruda: false,
+    M: [f0].concat(T0.M.slice(1)), val: [v0].concat(T0.val.slice(1)),
+    base: T0.base.slice(), iter: 1, ops, opsTeX, filasArt,
+    extra: {
+      M: T0.extra.M, val: T0.extra.val, sub: 2,
+      ops: rotuloFila(0, 1, 2, false) + " = " + rotuloFila(0, 0, 2, false),
+      opsTeX: rotuloFila(0, 1, 2, true) + " = " + rotuloFila(0, 0, 2, true),
+    },
+  };
+}
+
+/* Las filas 0 de la tabla, en el orden en que se escriben: fase 1 y fase 2.
+   La que gobierna (criterio de optimalidad y regla de entrada) es M[0]. */
+function filasCero(T) {
+  const principal = {
+    M: T.M[0], val: T.val[0], sub: T.sub0,
+    ops: T.ops[0], opsTeX: T.opsTeX[0], gobierna: true,
+  };
+  if (!T.extra) return [principal];
+  const otra = {
+    M: T.extra.M, val: T.extra.val, sub: T.extra.sub,
+    ops: T.extra.ops, opsTeX: T.extra.opsTeX, gobierna: false,
+  };
+  return otra.sub < principal.sub ? [otra, principal] : [principal, otra];
+}
+function opsDeTabla(T) {
+  return filasCero(T).map(f => f.ops).concat(T.ops.slice(1));
+}
+/* El valor de z (sub = 2) o de z′ (sub = 1) en la tabla, si está escrito en ella. */
+function zDeFase(T, sub) {
+  if (!T.dosFases) return T.val[0].neg();
+  if (T.sub0 === sub) return T.val[0].neg();
+  if (T.extra && T.extra.sub === sub) return T.extra.val.neg();
+  return null;
+}
+const simboloZ = (T, sub) => (T.dosFases && (sub === undefined ? T.sub0 : sub) === 1 ? "z′" : "z");
+
+/* Las operaciones por filas del pivote (r, j), escritas como en el libro:
+   F3' = F3/2,  F1' = F1 − F3',  F0″₁ = F0′₁ − 4F2″.  */
+function opsPivote(T, r, j, tex) {
+  const p = T.M[r][j];
+  const k = T.iter + 1;
+  const num = tex ? txtTeX : txtF;
+  const coef = f => (f.esUno() ? "" : (f.d === 1n ? num(f) : "(" + num(f) + ")"));
+  const sgn = tex ? ["-", "+"] : ["−", "+"];
+  const nomPiv = rotuloFila(r, k, 0, tex);
+  const linea = (i, sub, a) => {
+    const nom = rotuloFila(i, k, sub, tex), viejo = rotuloFila(i, T.iter, sub, tex);
+    if (i === r) {
+      if (p.esUno()) return nom + " = " + viejo;
+      if (p.d === 1n && p.n === -1n) return nom + " = " + sgn[0] + viejo;
+      if (p.d === 1n) return nom + " = " + viejo + "/" + (p.signo() < 0 ? "(" + num(p) + ")" : num(p));
+      return nom + " = " + coef(p.inv()) + viejo;
+    }
+    if (a.esCero()) return nom + " = " + viejo;
+    return nom + " = " + viejo + " " + (a.signo() > 0 ? sgn[0] : sgn[1]) + " " + coef(a.abs()) + nomPiv;
+  };
+  const ops = [];
+  for (let i = 0; i <= T.m; i++) ops.push(linea(i, i === 0 ? T.sub0 : 0, T.M[i][j]));
+  const extra = (T.extra && T.fase === 1) ? linea(0, T.extra.sub, T.extra.M[j]) : null;
+  return { ops, extra, lista: extra ? [ops[0], extra].concat(ops.slice(1)) : ops };
+}
+
+function pivota(T, r, j) {
+  const p = T.M[r][j];
+  if (p.esCero()) return null;
+  const filaP = T.M[r].map(v => v.entre(p));
+  const valP = T.val[r].entre(p);
+  const M = [], val = [];
+  for (let i = 0; i <= T.m; i++) {
+    if (i === r) { M.push(filaP); val.push(valP); continue; }
+    const a = T.M[i][j];
+    M.push(T.M[i].map((v, k) => v.resta(a.por(filaP[k]))));
+    val.push(T.val[i].resta(a.por(valP)));
+  }
+  const base = T.base.slice();
+  base[r - 1] = j;
+  const o = opsPivote(T, r, j, false), oT = opsPivote(T, r, j, true);
+  /* La fila 0 de la fase 2 se arrastra mientras dura la fase 1; cuando la
+     segunda fase ya está en marcha, la fila de la fase 1 deja de escribirse. */
+  let extra = null;
+  if (T.extra && T.fase === 1) {
+    const a = T.extra.M[j];
+    extra = {
+      M: T.extra.M.map((v, k) => v.resta(a.por(filaP[k]))),
+      val: T.extra.val.resta(a.por(valP)),
+      sub: T.extra.sub, ops: o.extra, opsTeX: oT.extra,
+    };
+  }
+  return {
+    m: T.m, n: T.n, N: T.N, cols: T.cols, dosFases: T.dosFases, fase: T.fase,
+    sub0: T.sub0, cruda: false, M, val, base, iter: T.iter + 1,
+    ops: o.ops, opsTeX: oT.ops, extra,
+  };
+}
+
+function esBasicaCol(T) {
+  const v = new Array(T.N).fill(-1);
+  T.base.forEach((j, i) => { v[j] = i + 1; });
+  return v;                                  // v[j] = fila de la que j es básica, o −1
+}
+
+function analiza(T) {
+  const bas = esBasicaCol(T);
+  const cand = [], nulas = [];
+  for (let j = 0; j < T.N; j++) {
+    if (bas[j] !== -1) continue;
+    if (T.cols[j].t === "a") continue;       // una artificial que sale ya no vuelve a entrar
+    const s = T.M[0][j].signo();
+    if (s > 0) cand.push(j);
+    else if (s === 0) nulas.push(j);
+  }
+  const factible = T.val.slice(1).every(v => v.signo() >= 0);
+  const degenerada = T.val.slice(1).some(v => v.esCero());
+  const sinTope = cand.filter(j => {
+    for (let i = 1; i <= T.m; i++) if (T.M[i][j].signo() > 0) return false;
+    return true;
+  });
+  const artBasicas = [];
+  T.base.forEach((j, i) => { if (T.cols[j].t === "a") artBasicas.push(i + 1); });
+  return {
+    bas, cand, nulas, factible, degenerada, sinTope, artBasicas,
+    optima: cand.length === 0 && factible,
+    z: T.val[0].neg(),
+    zOtra: T.extra ? T.extra.val.neg() : null,
+  };
+}
+
+/* Cierra la fase 1 en cuanto V^{B′} ≤ 0: o bien z′ = 0 y la fila de la fase 2
+   pasa a gobernar, o bien z′ < 0 y el problema original es no factible. */
+function cierraFase1(T) {
+  if (!T || !T.dosFases || T.fase !== 1 || T.cruda) return T;
+  const an = analiza(T);
+  if (an.cand.length) return T;
+  if (!an.factible) return T;                 // tabla rota a mano: no se concluye nada
+  if (!T.val[0].esCero()) {
+    const U = Object.assign({}, T);
+    U.noFactible = true;
+    return U;
+  }
+  const U = Object.assign({}, T);
+  U.fase = 2;
+  U.M = T.M.slice(); U.val = T.val.slice();
+  U.ops = T.ops.slice(); U.opsTeX = T.opsTeX.slice();
+  U.M[0] = T.extra.M; U.val[0] = T.extra.val;
+  U.ops[0] = T.extra.ops; U.opsTeX[0] = T.extra.opsTeX;
+  U.sub0 = T.extra.sub;
+  U.extra = {
+    M: T.M[0], val: T.val[0], sub: T.sub0,
+    ops: T.ops[0], opsTeX: T.opsTeX[0],
+  };
+  U.cierre = true;                            // aquí acaba la primera fase
+  return U;
+}
+function avanza(T, r, j) { return cierraFase1(pivota(T, r, j)); }
+function tablaInicial(P) { return cierraFase1(tablaBase(tablaDatos(P))); }
+
+function cocientes(T, j) {
+  const filas = [];
+  let min = null;
+  for (let i = 1; i <= T.m; i++) {
+    const p = T.M[i][j], u = T.val[i];
+    const valido = p.signo() > 0;
+    const raz = valido ? u.entre(p) : null;
+    if (valido && (min === null || raz.cmp(min) < 0)) min = raz;
+    filas.push({ i, p, u, valido, raz, minima: false });
+  }
+  filas.forEach(f => { f.minima = f.valido && min !== null && f.raz.cmp(min) === 0; });
+  return { filas, min, hay: min !== null, empate: filas.filter(f => f.minima).length > 1 };
+}
+
+/* La sugerencia de la herramienta: mayor criterio para entrar, menor cociente
+   para salir; los empates se rompen por el índice menor. Antes de nada, si al
+   acabar la fase 1 queda una artificial básica (con valor 0), se la expulsa. */
+function sugerencia(T) {
+  const an = analiza(T);
+  if (T.cruda) return { j: null, r: null, an, cruda: true };
+  if (T.noFactible) return { j: null, r: null, an, noFactible: true };
+  if (T.fase === 2 && an.artBasicas.length) {
+    const r = an.artBasicas[0];
+    let j = -1;
+    for (let k = 0; k < T.N; k++) {
+      if (T.cols[k].t === "a" || an.bas[k] !== -1 || T.M[r][k].esCero()) continue;
+      if (j === -1 || (T.M[r][k].signo() > 0 && T.M[r][j].signo() < 0)) j = k;
+    }
+    if (j !== -1) {
+      return {
+        j, r, an, co: cocientes(T, j), expulsa: T.base[r - 1],
+        empateEntrada: false, empateSalida: false,
+      };
+    }
+    an.redundante = r;    // toda la fila a cero: la restricción es combinación de las demás
+  }
+  if (!an.cand.length) return { j: null, r: null, an };
+  let j = an.cand[0];
+  for (const k of an.cand) if (T.M[0][k].cmp(T.M[0][j]) > 0) j = k;
+  const empateEntrada = an.cand.filter(k => T.M[0][k].cmp(T.M[0][j]) === 0).length > 1;
+  const co = cocientes(T, j);
+  const fila = co.filas.find(f => f.minima);
+  return { j, r: fila ? fila.i : null, an, co, empateEntrada, empateSalida: co.empate };
+}
+
+/* Resuelve en seco desde una tabla (sin pintar nada). */
+function resuelve(T0, tope) {
+  const pasos = [];
+  let T = cierraFase1(T0), k = 0, fin = "optima";
+  for (;;) {
+    if (T.noFactible) { fin = "nofactible"; break; }
+    const s = sugerencia(T);
+    if (s.j === null) { fin = "optima"; break; }
+    if (s.r === null) { fin = "noacotada"; break; }
+    pasos.push({ r: s.r, j: s.j });
+    T = avanza(T, s.r, s.j);
+    k++;
+    if (k >= tope) { fin = "tope"; break; }
+  }
+  return { T, pasos, fin, iter: k };
+}
+
+/* Lo que se aparta de las reglas en el pivote (r, j): lista de avisos. */
+function avisosEleccion(T, r, j) {
+  const V = T.M[0][j], p = T.M[r][j], av = [];
+  const z = simboloZ(T);
+  if (T.cols[j].t === "a") {
+    av.push("es una <b>variable artificial</b>: no pertenece al problema original, así que " +
+            "hacerla básica saca la tabla del método");
+  }
+  if (V.signo() < 0) av.push("entra una variable con criterio <b>negativo</b>, así que " + z + " empeorará");
+  else if (V.esCero()) av.push("entra una variable con criterio <b>nulo</b>: " + z +
+                               " no cambiará (óptimo alternativo)");
+  if (p.signo() < 0) {
+    av.push("el pivote es negativo: al crecer " + nombreVar(j) + " esa básica <b>crece</b> en vez de anularse, " +
+            "y la tabla siguiente <b>no será factible</b>");
+  } else if (p.signo() > 0) {
+    const co = cocientes(T, j);
+    const f = co.filas[r - 1];
+    if (!f.minima && co.hay) {
+      av.push("no es el cociente mínimo: al pasar de t = " + txtF(co.min) + " a t = " + txtF(f.raz) +
+              " alguna básica <b>se vuelve negativa</b> y la solución deja de ser factible");
+    }
+  }
+  return av;
+}
+
+/* ============================================================
+   4. Generador aleatorio
+   ============================================================ */
+const azar = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function tiposAzar(m, modo) {
+  if (modo === "menor") return Array.from({ length: m }, () => "<=");
+  const t = [];
+  for (let i = 0; i < m; i++) t.push(["<=", ">=", "="][azar(0, 2)]);
+  if (!t.some(r => r !== "<=")) t[azar(0, m - 1)] = azar(0, 1) ? ">=" : "=";
+  return t;
+}
+
+function candidatoAzar(n, m, rango, neg, modo, meta) {
+  const rel = tiposAzar(m, modo);
+  const c = [], A = [], b = [];
+  for (let j = 0; j < n; j++) c.push(String(azar(1, rango)));
+  for (let i = 0; i < m; i++) {
+    const fila = [];
+    for (let j = 0; j < n; j++) {
+      let v = azar(neg ? -2 : 0, rango);
+      if (Math.random() < .12) v = 0;
+      fila.push(String(v));
+    }
+    if (fila.every(v => Number(v) <= 0)) fila[azar(0, n - 1)] = String(azar(1, rango));
+    A.push(fila);
+    /* Para buscar un no factible: mucho que exigir en las «≥» y «=», poco sitio en las «≤». */
+    const bi = meta === "nofactible"
+      ? (rel[i] === "<=" ? azar(1, 3) * 5 : azar(8, 16) * 5)
+      : azar(1, 12) * 5;
+    b.push(String(bi));
+  }
+  /* Toda columna con c_j > 0 necesita algún a_ij > 0: si no, esa variable sola
+     ya hace el problema no acotado y la tabla se acaba en una iteración. */
+  for (let j = 0; j < n; j++) {
+    let hay = false;
+    for (let i = 0; i < m; i++) if (Number(A[i][j]) > 0) hay = true;
+    if (!hay) A[azar(0, m - 1)][j] = String(azar(1, rango));
+  }
+  return { titulo: "Problema generado al azar", c, A, b, rel };
+}
+
+function generaAzar() {
+  const n = Math.min(6, Math.max(2, +$("gen-n").value || 3));
+  const m = Math.min(5, Math.max(1, +$("gen-m").value || 3));
+  const rango = Math.min(20, Math.max(2, +$("gen-rango").value || 8));
+  const neg = $("gen-neg").checked;
+  const modo = $("gen-tipos").value;
+  const meta = $("gen-meta").value;
+  const varias = $("gen-varias").checked;
+  let reserva = null;
+  for (let intento = 0; intento < 500; intento++) {
+    const crudo = candidatoAzar(n, m, rango, neg, modo, meta);
+    const r = resuelve(tablaInicial(problemaDesde(crudo)), 40);
+    if (meta === "cualquiera") return { crudo, r };
+    if (!reserva && r.fin !== "tope") reserva = { crudo, r };
+    if (r.fin !== meta) continue;
+    if (meta === "optima" && r.iter < (varias ? 2 : 1)) continue;
+    return { crudo, r };
+  }
+  return reserva || { crudo: candidatoAzar(n, m, rango, neg, modo, meta), r: null };
+}
+
+/* ============================================================
+   5. Pintado
+   ============================================================ */
+function ponProblema(crudo) {
+  estado.P = problemaDesde(crudo);
+  COLS = estado.P.cols;
+}
+function aplicaProblema(crudo, nota) {
+  ponProblema(crudo);
+  estado.crudo = JSON.parse(JSON.stringify(crudo));
+  if (!estado.crudo.rel) estado.crudo.rel = crudo.b.map(() => "<=");
+  estado.nota = nota || "";
+  reiniciaTablas();
+  montaEditor();
+  pinta();
+}
+function reiniciaTablas() {
+  const T0 = tablaDatos(estado.P);
+  estado.tablas = [];
+  if (T0.cruda) {
+    estado.tablas.push({ T: T0, pivot: null, ajuste: true });
+    estado.tablas.push({ T: cierraFase1(tablaBase(T0)), pivot: null });
+  } else {
+    estado.tablas.push({ T: T0, pivot: null });
+  }
+  estado.entra = null;
+  estado.sale = null;
+}
+const actual = () => estado.tablas[estado.tablas.length - 1];
+const hayAjuste = () => !!estado.tablas[0].T.cruda;
+const iterHechas = () => estado.tablas.length - (hayAjuste() ? 2 : 1);
+
+function sincronizaSeleccion() {
+  const T = actual().T;
+  const s = sugerencia(T);
+  const bas = esBasicaCol(T);
+  if (estado.entra === null || estado.entra >= T.N || bas[estado.entra] !== -1 ||
+      T.cols[estado.entra].t === "a") estado.entra = s.j;
+  if (estado.entra === null) { estado.sale = null; return; }
+  if (estado.sale === null || estado.sale > T.m || T.M[estado.sale][estado.entra].esCero()) {
+    const f = cocientes(T, estado.entra).filas.find(x => x.minima);
+    estado.sale = f ? f.i : (s.j === estado.entra ? s.r : null);
+  }
+}
+
+/* ---------- el enunciado de la banda ---------- */
+function termino(f, j, primero) {
+  const sg = f.signo() < 0 ? "− " : (primero ? "" : "+ ");
+  const a = f.abs();
+  /* Las fracciones van entre paréntesis: (3/2)x₁ y no 3/2x₁. */
+  const co = a.d === 1n ? txtF(a) : "(" + txtF(a) + ")";
+  return sg + co + nombreVar(j, false);
+}
+function expresion(coefs, cols) {
+  let out = "", primero = true;
+  coefs.forEach((f, k) => {
+    if (f.esCero()) return;
+    out += (primero ? "" : " ") + termino(f, cols ? cols[k] : k, primero);
+    primero = false;
+  });
+  return out === "" ? "0" : out;
+}
+/* La restricción i en forma estándar, con su holgura y, si se pide, su artificial. */
+function filaEstandar(i, conArt) {
+  const P = estado.P;
+  const coefs = P.A[i].slice(), cols = P.A[i].map((_, j) => j);
+  if (P.rel[i] !== "=") { coefs.push(P.rel[i] === "<=" ? UNO : MENOS_UNO); cols.push(colDe("h", i)); }
+  if (conArt && P.rel[i] !== "<=") { coefs.push(UNO); cols.push(colDe("a", i)); }
+  return "  " + expresion(coefs, cols) + " = " + txtF(P.b[i]);
+}
+
+function pintaEnunciado() {
+  const P = estado.P, n = nVar(), m = nRes();
+  const arts = [];
+  for (let i = 0; i < m; i++) if (P.rel[i] !== "<=") arts.push(colDe("a", i));
+
+  let h = '<span class="trozo obj">máx z = ' + expresion(P.c) + "</span>";
+  for (let i = 0; i < m; i++) {
+    h += '<span class="trozo' + (P.rel[i] === "<=" ? "" : " dura") + '">' + expresion(P.A[i]) +
+         " " + simboloRel(P.rel[i]) + " " + txtF(P.b[i]) + "</span>";
+  }
+  h += '<span class="trozo pos">' +
+       Array.from({ length: n }, (_, j) => nombreVar(j, false)).join(", ") + " ≥ 0</span>";
+  /* Lo único que queda a la vista cuando el enunciado está plegado. */
+  const cuenta = { "<=": 0, ">=": 0, "=": 0 };
+  P.rel.forEach(r => cuenta[r]++);
+  const trozos = [];
+  ["<=", "=", ">="].forEach(r => { if (cuenta[r]) trozos.push(cuenta[r] + simboloRel(r)); });
+  /* Plegado hay poco sitio: el resumen va en corto para que la banda no crezca. */
+  h += '<span class="trozo pos resumen">' + m + " restr. (" + trozos.join(" ") + ") · " +
+       n + " var." + (arts.length ? " · 2 fases" : "") + "</span>";
+  $("enunciado").innerHTML = h;
+
+  let e = "Problema P (forma estándar)\nmáx z = " + expresion(P.c) + "\ns.a.:\n";
+  for (let i = 0; i < m; i++) e += filaEstandar(i, false) + "\n";
+  e += "  todas las variables ≥ 0";
+  if (arts.length) {
+    /* Como en el libro: z′ = −a₂ − a₃, sin coeficientes a la vista. */
+    e += "\n\nProblema P′ (primera fase)\nmáx z′ = −" +
+         arts.map(j => nombreVar(j, false)).join(" − ") + "\ns.a.:\n";
+    for (let i = 0; i < m; i++) e += filaEstandar(i, true) + "\n";
+    e += "  todas las variables ≥ 0";
+  }
+  if (P.volteadas.length) {
+    const una = P.volteadas.length === 1;
+    e += "\n\n" + (una ? "La restricción " : "Las restricciones ") +
+         P.volteadas.map(i => "R" + (i + 1)).join(", ") + " tenía" + (una ? "" : "n") +
+         " b < 0: se ha" + (una ? "" : "n") + " multiplicado por −1 y ha" + (una ? "" : "n") +
+         " cambiado de sentido.";
+  }
+  $("form-estandar").textContent = e;
+
+  const nH = COLS.filter(c => c.t === "h").length;
+  $("nota-dim").innerHTML = "Quedan <b>m = " + m + "</b> ecuaciones y <b>" + COLS.length +
+    "</b> columnas: " + n + " variables, " + nH + " holgura" + (nH === 1 ? "" : "s") +
+    (arts.length ? " y " + arts.length + " artificial" + (arts.length === 1 ? "" : "es") : "") +
+    ". La base de partida son las holguras de las «≤»" +
+    (arts.length
+      ? " y las artificiales de las «≥» y «=»; con ella x = 0 y z′ = −Σb de esas filas."
+      : ": x = 0, h = b, z = 0.");
+  $("nota-gen").textContent = estado.nota;
+
+  const T = actual().T, an = analiza(T);
+  $("marcador").innerHTML =
+    (T.dosFases ? "fase " + T.fase + " · " : "") + iterHechas() + " iter. · " +
+    (T.cruda ? "sin empezar" : simboloZ(T) + " = <b>" + txtF(an.z) + "</b>") +
+    (T.noFactible ? " · <b>no factible</b>"
+                  : (an.optima && T.fase === 2 && !T.cruda ? " · óptima" : ""));
+}
+
+/* ---------- editor ---------- */
+function montaEditor() {
+  const n = nVar(), m = nRes();
+  const firma = m + "x" + n;
+  if (firma === estado.firmaEditor) { sincronizaEditor(); return; }
+  estado.firmaEditor = firma;
+  let h = '<table class="coef-tabla"><thead><tr><th></th>';
+  for (let j = 0; j < n; j++) h += "<th>x<sub>" + (j + 1) + "</sub></th>";
+  h += "<th></th><th></th></tr></thead><tbody>";
+  h += "<tr><th>z =</th>";
+  for (let j = 0; j < n; j++) h += '<td><input type="text" id="coef-c-' + j + '"></td>';
+  h += '<td class="rel">máx.</td><td></td></tr>';
+  for (let i = 0; i < m; i++) {
+    h += "<tr><th>R<sub>" + (i + 1) + "</sub></th>";
+    for (let j = 0; j < n; j++) h += '<td><input type="text" id="coef-a-' + i + "-" + j + '"></td>';
+    h += '<td class="rel"><select class="sel-rel" id="coef-r-' + i + '">' +
+         '<option value="&lt;=">≤</option><option value="=">=</option><option value="&gt;=">≥</option>' +
+         "</select></td>";
+    h += '<td><input type="text" id="coef-b-' + i + '"></td></tr>';
+  }
+  h += "</tbody></table>";
+  $("editor-coef").innerHTML = h;
+  $("editor-coef").querySelectorAll("input").forEach(inp => inp.addEventListener("input", leeEditor));
+  $("editor-coef").querySelectorAll("select").forEach(sel => sel.addEventListener("change", leeEditor));
+  sincronizaEditor();
+}
+function sincronizaEditor() {
+  const n = nVar(), m = nRes();
+  const pon = (id, v) => {
+    const el = $(id);
+    if (el && el !== document.activeElement) el.value = v;
+  };
+  for (let j = 0; j < n; j++) pon("coef-c-" + j, estado.crudo.c[j]);
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < n; j++) pon("coef-a-" + i + "-" + j, estado.crudo.A[i][j]);
+    pon("coef-b-" + i, estado.crudo.b[i]);
+    pon("coef-r-" + i, estado.crudo.rel[i]);
+  }
+}
+function avisoCoef(msg, tipo) {
+  $("aviso-coef").innerHTML = msg
+    ? '<div class="veredicto ' + (tipo || "aviso") + '"><span class="icono">' +
+      (tipo === "nota" ? "·" : "!") + "</span><p>" + msg + "</p></div>"
+    : "";
+}
+function leeEditor() {
+  const n = nVar(), m = nRes();
+  const crudo = { titulo: "Problema editado a mano", c: [], A: [], b: [], rel: [] };
+  let malo = null;
+  const lee = id => {
+    const txt = $(id).value;
+    if (leeF(txt) === null && txt.trim() !== "") malo = txt;
+    return txt.trim() === "" ? "0" : txt.trim();
+  };
+  for (let j = 0; j < n; j++) crudo.c.push(lee("coef-c-" + j));
+  for (let i = 0; i < m; i++) {
+    const fila = [];
+    for (let j = 0; j < n; j++) fila.push(lee("coef-a-" + i + "-" + j));
+    crudo.A.push(fila);
+    crudo.b.push(lee("coef-b-" + i));
+    crudo.rel.push($("coef-r-" + i).value);
+  }
+  if (malo !== null) {
+    avisoCoef("No entiendo «" + malo + "». Escribe un entero, un decimal (1.5) o una fracción (3/2).");
+    return;
+  }
+  const voltea = crudo.b.map((v, i) => ((leeF(v) || CERO).signo() < 0 ? i : -1)).filter(i => i >= 0);
+  avisoCoef(voltea.length
+    ? (voltea.length === 1 ? "La restricción R" : "Las restricciones R") +
+      voltea.map(i => i + 1).join(", R") + " tiene" + (voltea.length === 1 ? "" : "n") +
+      " el término independiente negativo: se multiplica por −1 y cambia de sentido, que es " +
+      "como se consigue b ≥ 0 sin tocar el problema."
+    : "", "nota");
+  estado.crudo = crudo;
+  ponProblema(crudo);
+  estado.nota = "";
+  reiniciaTablas();
+  pinta();
+}
+
+/* ---------- la tabla ---------- */
+function celdaNum(f, clases) {
+  const cl = [];
+  if (f.esCero()) cl.push("cero");
+  else if (f.signo() < 0) cl.push("neg");
+  if (clases) cl.push(clases);
+  return '<td class="' + cl.join(" ") + '">' + txtF(f) + "</td>";
+}
+
+function pintaTabla(e, idx, esActual) {
+  const T = e.T, m = T.m, N = T.N;
+  const an = analiza(T);
+  const bas = an.bas;
+  const viva = esActual && !T.cruda;
+  const colMarcada = viva ? estado.entra : (e.pivot ? e.pivot.j : null);
+  const filaMarcada = viva ? estado.sale : (e.pivot ? e.pivot.r : null);
+  const co = colMarcada !== null ? cocientes(T, colMarcada) : null;
+  const primeraArt = T.cols.findIndex(c => c.t === "a");
+  const clasesCol = j => {
+    const cl = [];
+    if (j === colMarcada) cl.push("col-entra");
+    if (j === primeraArt) cl.push("art");
+    return cl.join(" ");
+  };
+
+  let h = '<div class="tabla-caja"><table class="simplex"><thead><tr>';
+  h += '<th class="c-base">base</th><th class="c-val">valor</th>';
+  for (let j = 0; j < N; j++) {
+    const cl = [clasesCol(j)];
+    const libre = viva && bas[j] === -1 && T.cols[j].t !== "a";
+    if (libre) cl.push("pulsable");
+    h += '<th class="' + cl.join(" ") + '" data-col="' + j + '" title="' +
+         (libre ? "pulsa para que entre " + nombreVar(j, false) : "") +
+         '">' + nombreVar(j) + "</th>";
+  }
+  h += '<th class="c-fila">fila</th>';
+  if (co) h += '<th class="c-raz">u/p</th>';
+  h += "</tr></thead><tbody>";
+
+  /* Filas 0: los criterios del simplex y −z (y −z′ mientras dura la fase 1) */
+  const ceros = filasCero(T);
+  ceros.forEach((f0, k) => {
+    const cl = ["z"];
+    if (k === ceros.length - 1) cl.push("ult0");
+    if (!f0.gobierna) cl.push("pasiva");
+    h += '<tr class="' + cl.join(" ") + '"><th class="c-base">' +
+         (T.dosFases ? "fase " + f0.sub : "z") + "</th>" + celdaNum(f0.val, "c-val");
+    for (let j = 0; j < N; j++) h += celdaNum(f0.M[j], clasesCol(j));
+    h += '<td class="c-fila">' + f0.ops + "</td>";
+    if (co) h += '<td class="c-raz"></td>';
+    h += "</tr>";
+  });
+
+  /* Filas de las restricciones */
+  for (let i = 1; i <= m; i++) {
+    const cl = [];
+    if (i === filaMarcada) cl.push("fila-sale");
+    if (i === m) cl.push("ult");
+    if (viva) cl.push("pulsa-fila");
+    h += '<tr class="' + cl.join(" ") + '" data-fila="' + i + '">';
+    h += '<th class="c-base' + (T.cols[T.base[i - 1]].t === "a" ? " arti" : "") + '">' +
+         (T.cruda ? "" : nombreVar(T.base[i - 1])) + "</th>";
+    h += celdaNum(T.val[i], "c-val");
+    for (let j = 0; j < N; j++) {
+      const piv = (j === colMarcada && i === filaMarcada);
+      h += celdaNum(T.M[i][j], piv ? "pivote" : clasesCol(j));
+    }
+    h += '<td class="c-fila">' + T.ops[i] + "</td>";
+    if (co) {
+      const f = co.filas[i - 1];
+      h += '<td class="c-raz' + (f.minima ? " min" : "") + '">' + (f.valido ? txtF(f.raz) : "—") + "</td>";
+    }
+    h += "</tr>";
+  }
+  h += "</tbody></table></div>";
+
+  if (!T.cruda) {
+    /* La solución básica que representa la tabla */
+    const sol = new Array(N).fill(CERO);
+    T.base.forEach((j, i) => { sol[j] = T.val[i + 1]; });
+    h += '<div class="vector" style="margin-top:.6rem">';
+    for (let j = 0; j < N; j++) {
+      const cl = ["comp", bas[j] !== -1 ? "basica" : "nula"];
+      if (sol[j].signo() < 0) cl.push("neg");
+      if (T.cols[j].t === "a") cl.push("arti");
+      h += '<div class="' + cl.join(" ") + '"><span class="et">' + nombreVar(j) +
+           '</span><span class="vl">' + txtF(sol[j]) + "</span></div>";
+    }
+    ceros.forEach(f0 => {
+      h += '<div class="comp zeta' + (f0.gobierna ? "" : " pasiva") + '"><span class="et">' +
+           (T.dosFases && f0.sub === 1 ? "z′" : "z") +
+           '</span><span class="vl">' + txtF(f0.val.neg()) + "</span></div>";
+    });
+    h += "</div>";
+  }
+
+  if (e.pivot) {
+    h += '<p class="tabla-pie">Entra <b>' + nombreVar(e.pivot.j) + "</b>, sale <b>" +
+         nombreVar(T.base[e.pivot.r - 1]) + "</b>: se pivota sobre p<sub>" + e.pivot.r + "," +
+         (e.pivot.j + 1) + "</sub> = <b>" + txtF(T.M[e.pivot.r][e.pivot.j]) + "</b>.</p>";
+  }
+  if (e.ajuste) {
+    h += '<p class="tabla-pie">Las dos filas 0: la de la <b>fase 1</b> lleva c′ (−1 en cada artificial) ' +
+         "y la de la <b>fase 2</b>, c, el vector del problema original. Falta ajustar la primera a la " +
+         "base de partida.</p>";
+  }
+  if (!T.cruda && !an.factible) {
+    h += '<div class="veredicto aviso"><span class="icono">!</span><p>Esta tabla <b>no es factible</b>: ' +
+         "hay variables básicas negativas. Viene de un pivote que no respeta la regla de salida.</p></div>";
+  }
+
+  const pista = T.cruda
+    ? "datos: b, A y las dos filas 0"
+    : simboloZ(T) + " = " + txtF(an.z) + " · base {" + T.base.map(j => nombreVar(j, false)).join(", ") + "}";
+  const num = T.cruda ? "TABLA 0" : (hayAjuste() ? "TABLA " + idx : (idx === 0 ? "TABLA INICIAL" : "TABLA " + idx));
+  let tit;
+  if (T.cruda) tit = "Los datos del problema";
+  else if (idx === 0) tit = "Base de holguras";
+  else if (hayAjuste() && idx === 1) tit = "Base de partida de la fase 1";
+  else tit = "Iteración " + (idx - (hayAjuste() ? 1 : 0));
+  const fase = T.dosFases && !T.cruda
+    ? '<span class="etiq fase">fase ' + T.fase + (T.noFactible ? " · no factible" : "") + "</span>" : "";
+  return '<div class="tarjeta' + (esActual ? " actual" : "") + '">' +
+    '<div class="paso-cab"><span class="paso-num">' + num + "</span>" +
+    '<p class="paso-tit">' + tit + "</p>" + fase +
+    '<span class="paso-pista">' + pista + "</span></div>" +
+    '<div class="tarjeta-cuerpo">' + h + "</div></div>";
+}
+
+/* ---------- las cuentas de cada tabla ---------- */
+function listaArtNoNulas(T) {
+  const out = [];
+  T.base.forEach((j, i) => {
+    if (T.cols[j].t === "a" && !T.val[i + 1].esCero()) out.push(nombreVar(j) + " = " + txtF(T.val[i + 1]));
+  });
+  return out;
+}
+
+function diagnostico(T, s) {
+  const an = s.an;
+  const z = simboloZ(T);
+  let d = "";
+
+  if (T.noFactible) {
+    const arts = listaArtNoNulas(T);
+    d += '<div class="veredicto aviso"><span class="icono">∅</span>' +
+      "<p><b>El problema original no tiene solución factible.</b> Esta tabla es óptima para P′: " +
+      "ningún criterio V<sup>B′</sup> es positivo, luego z′ no puede subir más. Y aun así " +
+      "z′ = <b>" + txtF(an.z) + "</b> &lt; 0, con " +
+      (arts.length ? arts.join(" y ") : "alguna artificial no nula") + ".</p>" +
+      "<p>El valor de cada artificial mide el incumplimiento de su restricción en P. Si el mínimo " +
+      "incumplimiento posible no es cero, no hay ningún punto que cumpla todas las restricciones a " +
+      "la vez: <b>P es no factible</b>.</p></div>";
+    return d;
+  }
+  if (T.cierre) {
+    d += '<div class="veredicto fin"><span class="icono">✓</span>' +
+      "<p><b>Fin de la primera fase.</b> V<sup>B′</sup> ≤ 0 y z′ = 0: todas las artificiales son " +
+      "nulas, así que esta solución básica es factible para el problema original P.</p>" +
+      "<p>A partir de aquí manda la fila <b>fase 2</b>, que se ha arrastrado con las mismas " +
+      "operaciones por filas y ya contiene −z y V<sup>B</sup> de P.</p></div>";
+    if (an.artBasicas.length) {
+      const r = an.artBasicas[0];
+      d += '<div class="veredicto"><span class="icono">·</span><p><b>Queda una artificial en la base</b> (' +
+        nombreVar(T.base[r - 1]) + ", en F" + r + ", con valor 0): la solución es factible para P, pero " +
+        "la base tiene una columna que no es de P. " +
+        (an.redundante
+          ? "Y toda esa fila está a cero en las variables de P: la restricción era <b>redundante</b> " +
+            "(combinación lineal de las demás) y la fila se podría eliminar."
+          : "Se arregla con una iteración más en la que entre cualquier variable de P con tasa de " +
+            "sustitución no nula en esa fila; como la artificial vale 0, la solución no se mueve.") +
+        "</p></div>";
+    }
+  }
+
+  if (an.optima && !T.cierre) {
+    d += '<div class="veredicto fin"><span class="icono">✓</span><p><b>Solución óptima.</b> ' +
+         "Todos los criterios cumplen V<sup>B</sup> ≤ 0: ninguna no básica mejora z. " +
+         "El óptimo es z = <b>" + txtF(an.z) + "</b>.</p>" +
+         (an.nulas.length
+           ? "<p>Hay criterios nulos (" + an.nulas.map(j => nombreVar(j)).join(", ") +
+             "): existen <b>óptimos alternativos</b>. Si haces entrar una de ellas, z no cambia y se " +
+             "llega a otro vértice óptimo.</p>" : "") + "</div>";
+  } else if (s.j !== null && s.r === null) {
+    d += '<div class="veredicto aviso"><span class="icono">∞</span><p><b>Problema no acotado.</b> ' +
+         "La columna de " + nombreVar(s.j) + " no tiene ningún p<sup>B</sup><sub>ij</sub> &gt; 0: " +
+         "esa variable crece sin que ninguna básica se anule, y " + z + " crece con ella sin límite.</p></div>";
+  } else if (!an.optima) {
+    d += '<div class="veredicto"><span class="icono">→</span><p><b>No es óptima' +
+         (T.fase === 1 ? " para P′" : "") + ".</b> Hay " + an.cand.length + " variable" +
+         (an.cand.length === 1 ? "" : "s") + " con criterio positivo en la " +
+         (T.dosFases ? "fila <b>fase " + T.fase + "</b>" : "fila 0") + ": " +
+         an.cand.map(j => nombreVar(j) + " (V = " + txtF(T.M[0][j]) + ")").join(", ") +
+         ". Entrar cualquiera de ellas aumenta " + z + ".</p>" +
+         (an.sinTope.length
+           ? "<p>Ojo: " + an.sinTope.map(j => nombreVar(j)).join(", ") +
+             " no tiene tope en el test del cociente; por ahí el problema es no acotado.</p>" : "") + "</div>";
+  }
+  if (T.fase === 1 && !T.noFactible && !an.optima) {
+    d += '<p class="nota">Primera fase: se maximiza z′ = −Σa, es decir, se minimiza el ' +
+         "incumplimiento de las restricciones de P. Mientras dure, la fila que manda es la de la " +
+         "<b>fase 1</b>; la de la fase 2 viaja de paquete.</p>";
+  }
+  if (an.degenerada && !T.noFactible) {
+    d += '<div class="veredicto"><span class="icono">·</span><p><b>Solución degenerada:</b> ' +
+         "alguna variable básica vale 0, así que el siguiente pivote puede no mover " + z + ".</p></div>";
+  }
+  return d;
+}
+
+/* Cuentas del paso que va de la tabla 0 a la tabla 1: ajustar la fila 0. */
+function cuentasAjuste(e, idx) {
+  const T = e.T, sig = estado.tablas[idx + 1].T;
+  const arts = [];
+  T.base.forEach((j, i) => { if (T.cols[j].t === "a") arts.push({ j, i: i + 1 }); });
+
+  let h = '<div class="veredicto"><span class="icono">→</span><p><b>La tabla 0 todavía no es una tabla ' +
+    "del simplex.</b> Lleva los datos: b, A y, en las filas 0, los dos vectores de contribuciones, " +
+    "c′ (fase 1, con −1 en cada artificial) y c (fase 2). Falta escribir la fila 0 de la fase 1 que " +
+    "corresponde a la base de partida.</p></div>";
+
+  h += '<h3 class="sub">La base de partida</h3>';
+  h += '<div class="filas">';
+  for (let i = 1; i <= T.m; i++) {
+    h += '<div class="fila"><span class="k">F' + i + " · restricción " +
+         simboloRel(estado.P.rel[i - 1]) + '</span><span class="v">' +
+         nombreVar(T.base[i - 1]) + " = " + txtF(T.val[i]) + "</span></div>";
+  }
+  h += "</div>";
+  h += '<p class="nota">Las holguras de las «≤» y las artificiales de las «≥» y «=» forman la matriz ' +
+       "identidad: B = I, B<sup>−1</sup> = I y u<sup>B</sup> = b ≥ 0. Siempre existe una solución " +
+       "básica factible de partida de P′, y es esta.</p>";
+
+  h += '<h3 class="sub">Fila 0 de la fase 1</h3>';
+  h += '<div class="formula">V<sup>B′</sup> = c′ − c′<sup>B</sup>B<sup>−1</sup>A = c′ + ' +
+       arts.map(a => "F" + a.i).join(" + ") + "\nc′<sup>B</sup> = (" +
+       T.base.map(j => txtF(T.cols[j].t === "a" ? MENOS_UNO : CERO)).join(", ") +
+       "),   B<sup>−1</sup> = I</div>";
+  h += '<p class="nota">Cada artificial básica aporta su fila con signo +. Por eso z′ de partida vale ' +
+       "−Σb de esas filas = <b>" + txtF(sig.val[0].neg()) + "</b>: el incumplimiento total cuando " +
+       "todas las x valen 0.</p>";
+  h += '<p class="nota">La fila de la fase 2 no cambia (F0′₂ = F0₂): las básicas de partida son ' +
+       "holguras, con c = 0, y artificiales, que no pertenecen a P.</p>";
+
+  h += '<h3 class="sub">Operaciones por filas</h3>';
+  h += '<div class="formula">' + opsDeTabla(sig).join("\n") + "</div>";
+
+  return '<div class="tarjeta"><div class="paso-cab"><span class="paso-num">CUENTAS 0</span>' +
+    '<p class="paso-tit">De los datos a la tabla de partida</p>' +
+    '<span class="paso-pista">se ajusta la fila 0 de la fase 1</span>' +
+    '</div><div class="tarjeta-cuerpo">' + h + "</div></div>";
+}
+
+/* Cuentas de una tabla ya pivotada: se cuenta lo que se hizo y por qué. */
+function cuentasHechas(e, idx) {
+  const T = e.T, s = sugerencia(T), an = s.an;
+  const j = e.pivot.j, r = e.pivot.r;
+  const V = T.M[0][j], p = T.M[r][j];
+  const co = cocientes(T, j);
+  const sale = T.base[r - 1];
+  const sig = estado.tablas[idx + 1].T;
+  const z = simboloZ(T);
+  const zAntes = zDeFase(T, T.sub0);
+  const zDespues = zDeFase(sig, T.sub0);
+
+  let h = diagnostico(T, s);
+
+  h += '<h3 class="sub">Regla de entrada</h3>';
+  h += '<div class="filas">';
+  for (const k of an.cand) {
+    h += '<div class="fila' + (k === j ? " marcada" : "") + '"><span class="k">' + nombreVar(k) +
+         '</span><span class="v">V = ' + txtF(T.M[0][k]) + (k === j ? " ← entra" : "") + "</span></div>";
+  }
+  if (an.cand.indexOf(j) === -1) {
+    h += '<div class="fila marcada"><span class="k">' + nombreVar(j) +
+         '</span><span class="v">V = ' + txtF(V) + " ← entra" +
+         (T.cols[sale].t === "a" ? " (para expulsar a " + nombreVar(sale) + ")" : " (forzada)") +
+         "</span></div>";
+  }
+  h += "</div>";
+  if (an.cand.length > 1 && an.cand.indexOf(j) !== -1) {
+    h += '<p class="nota">Entra ' + nombreVar(j) + ", la de mayor criterio en la fila " +
+         (T.dosFases ? "«fase " + T.fase + "»" : "0") + ": cada unidad de " + nombreVar(j) +
+         " sube " + z + " en " + txtF(V) + ".</p>";
+  }
+
+  h += '<h3 class="sub">Regla de salida — test del cociente</h3>';
+  h += '<div class="filas">';
+  co.filas.forEach(f => {
+    const otroMin = f.minima && f.i !== r;
+    h += '<div class="fila' + (f.i === r ? " marcada" : "") + (f.valido ? "" : " apagada") +
+         '"><span class="k">F' + f.i + " · " + nombreVar(T.base[f.i - 1]) + "</span>" +
+         '<span class="v">' + (otroMin ? '<span class="etiq ok">también mínimo</span> ' : "") +
+         "u = " + txtF(f.u) + " · p = " + txtF(f.p) +
+         (f.valido ? " · u/p = " + txtF(f.raz) : " · no la frena") +
+         (f.i === r ? " ← sale" : "") + "</span></div>";
+  });
+  h += "</div>";
+  h += '<div class="formula verde">' + nombreVar(j, false) + " entra con t = u/p = " + txtF(T.val[r]) +
+       "/" + txtF(p) + " = " + txtF(T.val[r].entre(p)) +
+       (zAntes && zDespues
+         ? "\n" + z + " pasa de " + txtF(zAntes) + " a " + txtF(zDespues) +
+           "  (Δ" + z + " = t·V = " + txtF(zDespues.resta(zAntes)) + ")"
+         : "") + "</div>";
+  if (co.empate) {
+    h += '<p class="nota">Había empate en el cociente mínimo: la tabla siguiente sale <b>degenerada</b>.</p>';
+  }
+
+  const av = avisosEleccion(T, r, j);
+  if (av.length) {
+    h += '<div class="veredicto aviso"><span class="icono">!</span><p>Este pivote se aparta de las reglas: ' +
+         av.join("; y ") + ".</p></div>";
+  }
+
+  h += '<h3 class="sub">Operaciones por filas</h3>';
+  h += '<div class="formula">' + opsDeTabla(sig).join("\n") + "</div>";
+  h += '<p class="nota">Pivote p<sub>' + r + "," + (j + 1) + "</sub> = <b>" + txtF(p) +
+       "</b>: la fila F" + r + " se divide por él y las demás se le restan lo que haga falta para " +
+       "dejar la columna de " + nombreVar(j) + " a 0, con " + nombreVar(sale) + " saliendo de la base." +
+       (T.fase === 1 ? " Las dos filas 0 se arrastran con las mismas operaciones." : "") + "</p>";
+
+  return '<div class="tarjeta"><div class="paso-cab"><span class="paso-num">CUENTAS ' +
+    idx + "</span>" +
+    '<p class="paso-tit">Lo que se hizo en esta tabla</p>' +
+    '<span class="paso-pista">' + nombreVar(j, false) + " entra · " + nombreVar(sale, false) +
+    " sale</span></div>" + '<div class="tarjeta-cuerpo">' + h + "</div></div>";
+}
+
+/* Cuentas de la tabla actual: aquí se elige el pivote. */
+function cuentasActuales(e, idx) {
+  const T = e.T, s = sugerencia(T), an = s.an, bas = an.bas;
+  const z = simboloZ(T);
+  let h = diagnostico(T, s);
+
+  if (s.expulsa !== undefined) {
+    h += '<p class="nota">La sugerencia es la iteración que saca a <b>' + nombreVar(s.expulsa) +
+         "</b> de la base: entra " + nombreVar(s.j) + ", que tiene tasa de sustitución no nula en esa " +
+         "fila, y como la artificial vale 0 la solución no se mueve.</p>";
+  }
+
+  /* Entrada */
+  h += '<h3 class="sub">Regla de entrada — variable que entra</h3>';
+  h += '<p class="nota">' + (s.j === null
+    ? (T.noFactible
+      ? "La primera fase ha terminado sin poder anular las artificiales: no hay nada que entrar. Puedes forzar una entrada para ver qué pasa, editar el problema o generar otro."
+      : "No queda ninguna candidata (V<sup>B</sup> ≤ 0 en todas). Puedes forzar una entrada igualmente: la página hace la cuenta y verás qué pasa con " + z + ".")
+    : "Candidatas: las no básicas de P con V<sup>B" + (T.fase === 1 ? "′" : "") +
+      "</sup><sub>j</sub> &gt; 0. La sugerencia es " + nombreVar(s.j) + ", la de mayor criterio" +
+      (s.empateEntrada ? " (hay empate; se rompe por el índice menor)" : "") + ".") + "</p>";
+  h += '<div class="filas" id="filas-entra">';
+  for (let j = 0; j < T.N; j++) {
+    const V = T.M[0][j], esBas = bas[j] !== -1, esArt = T.cols[j].t === "a";
+    const cl = ["fila"];
+    if (!esBas && !esArt) cl.push("pulsable");
+    if (j === estado.entra) cl.push("elegida");
+    if (esBas || esArt) cl.push("apagada");
+    let et = "";
+    if (j === s.j) et += '<span class="etiq sug">sugerida</span> ';
+    if (esBas) et += '<span class="etiq">básica</span> ';
+    else if (esArt) et += '<span class="etiq mal">artificial: no entra</span> ';
+    else if (V.signo() > 0) et += '<span class="etiq ok">candidata</span> ';
+    else if (V.esCero()) et += '<span class="etiq">' + z + " no cambia</span> ";
+    else et += '<span class="etiq mal">empeora ' + z + "</span> ";
+    h += '<div class="' + cl.join(" ") + '" data-col="' + j + '"' +
+         (esBas || esArt ? "" : ' tabindex="0" role="button"') + '><span class="k">' + nombreVar(j) +
+         '</span><span class="v">' + et + "V = " + txtF(V) + "</span></div>";
+  }
+  h += "</div>";
+
+  /* Salida */
+  h += '<h3 class="sub">Regla de salida — variable que sale</h3>';
+  const j = estado.entra;
+  if (j === null) {
+    h += '<p class="nota">' + (an.optima || T.noFactible
+      ? "Aquí se acaba el método: no hay ninguna variable que entrar. Si quieres seguir explorando, elige una arriba a mano."
+      : "Elige primero la variable que entra.") + "</p>";
+  } else {
+    const co = cocientes(T, j);
+    h += '<p class="nota">' + (co.hay
+      ? "Con " + nombreVar(j) + " entrando, cada básica vale u<sup>B</sup><sub>i</sub> − t·p<sup>B</sup><sub>i" +
+        (j + 1) + "</sub>. Solo bajan las filas con p &gt; 0; sale la del cociente menor, t = " + txtF(co.min) +
+        (co.empate ? ". <b>Hay empate</b>: la siguiente solución será degenerada." : ".")
+      : "Ninguna fila tiene p &gt; 0: " + nombreVar(j) + " crece sin límite y el problema es no acotado por esa dirección.") + "</p>";
+    h += '<div class="filas" id="filas-sale">';
+    co.filas.forEach(f => {
+      const bloqueada = f.p.esCero();
+      const cl = ["fila"];
+      if (!bloqueada) cl.push("pulsable");
+      if (f.i === estado.sale) cl.push("elegida");
+      if (bloqueada) cl.push("apagada");
+      let et = "";
+      if (s.j === j && f.i === s.r) et += '<span class="etiq sug">sugerida</span> ';
+      if (bloqueada) et += '<span class="etiq mal">p = 0</span> ';
+      else if (!f.valido) et += '<span class="etiq mal">p ≤ 0: no la frena</span> ';
+      else if (f.minima) et += '<span class="etiq ok">cociente mínimo</span> ';
+      if (T.cols[T.base[f.i - 1]].t === "a") et += '<span class="etiq fase">artificial básica</span> ';
+      h += '<div class="' + cl.join(" ") + '" data-fila="' + f.i + '"' +
+           (bloqueada ? "" : ' tabindex="0" role="button"') + '><span class="k">F' + f.i + " · " +
+           nombreVar(T.base[f.i - 1]) + '</span><span class="v">' + et + "u = " + txtF(f.u) +
+           " · p = " + txtF(f.p) + (f.valido ? " · u/p = " + txtF(f.raz) : "") + "</span></div>";
+    });
+    h += "</div>";
+  }
+
+  /* Resumen del pivote elegido */
+  h += '<h3 class="sub">El pivote elegido</h3>';
+  const r = estado.sale;
+  let puede = false;
+  if (j === null || r === null) {
+    h += '<p class="nota">' + (j === null && T.noFactible
+      ? "Ninguno: la primera fase ha demostrado que P no tiene solución factible."
+      : (an.optima && j === null
+        ? "Ninguno: la tabla ya es óptima."
+        : "Falta elegir " + (j === null ? "la variable que entra" : "la variable que sale") + ".")) + "</p>";
+  } else {
+    const p = T.M[r][j], V = T.M[0][j], sale = T.base[r - 1];
+    puede = !p.esCero();
+    h += '<div class="filas">' +
+      '<div class="fila marcada"><span class="k">Entra</span><span class="v">' + nombreVar(j) +
+      " (V = " + txtF(V) + ")</span></div>" +
+      '<div class="fila marcada"><span class="k">Sale</span><span class="v">' + nombreVar(sale) +
+      " (fila F" + r + ")</span></div>" +
+      '<div class="fila"><span class="k">Pivote p<sub>' + r + "," + (j + 1) + "</sub></span>" +
+      '<span class="v">' + txtF(p) + "</span></div>";
+    if (puede && p.signo() > 0) {
+      const t = T.val[r].entre(p);
+      h += '<div class="fila"><span class="k">Entra con t = u/p</span><span class="v">' + txtF(t) + "</span></div>" +
+           '<div class="fila"><span class="k">' + z + " pasará a ser " + z + " + t·V</span>" +
+           '<span class="v">' + txtF(an.z.suma(V.por(t))) + "</span></div>";
+    }
+    h += "</div>";
+    if (!puede) {
+      h += '<div class="veredicto aviso"><span class="icono">×</span><p>El elemento pivote es 0: no se ' +
+           "puede hacer esa sustitución, " + nombreVar(j) + " no aparece en esa ecuación.</p></div>";
+    } else {
+      const av = avisosEleccion(T, r, j);
+      if (av.length) {
+        h += '<div class="veredicto aviso"><span class="icono">!</span><p>Esta elección se aparta de las ' +
+             "reglas: " + av.join("; y ") + ". Se puede hacer igualmente, y la tabla siguiente lo enseñará.</p></div>";
+      } else if (j === s.j && r === s.r) {
+        h += '<div class="veredicto fin"><span class="icono">✓</span><p>Es justo el pivote que proponen ' +
+             "la regla de entrada y la regla de salida.</p></div>";
+      } else {
+        h += '<div class="veredicto"><span class="icono">·</span><p>Elección válida distinta de la ' +
+             "sugerida: cumple las dos reglas, solo que la sugerencia tomaba otra candidata.</p></div>";
+      }
+      h += '<h3 class="sub">Operaciones por filas que se harán</h3>';
+      h += '<div class="formula">' + opsPivote(T, r, j, false).lista.join("\n") + "</div>";
+    }
+  }
+
+  h += '<div class="fila-botones">' +
+    '<button class="principal" id="btn-pivotar"' + (puede ? "" : " disabled") + ">Pivotar</button>" +
+    '<button id="btn-sugerido"' + (s.j !== null && s.r !== null ? "" : " disabled") + ">Usar la sugerencia</button>" +
+    '<button id="btn-seguir"' + (s.j !== null && s.r !== null ? "" : " disabled") + ">Seguir hasta la óptima</button>" +
+    "</div>";
+
+  return '<div class="tarjeta actual"><div class="paso-cab"><span class="paso-num">CUENTAS ' +
+    idx + "</span>" +
+    '<p class="paso-tit">Qué entra y qué sale</p><span class="paso-pista">' +
+    (j !== null && r !== null && puede
+      ? nombreVar(j, false) + " entra · " + nombreVar(T.base[r - 1], false) + " sale"
+      : "sin pivote elegido") + "</span></div>" +
+    '<div class="tarjeta-cuerpo">' + h + "</div></div>";
+}
+
+function pintaTablas() {
+  const ult = estado.tablas.length - 1;
+  let h = "";
+  estado.tablas.forEach((e, i) => {
+    const cuentas = e.ajuste ? cuentasAjuste(e, i)
+      : (i === ult ? cuentasActuales(e, i) : cuentasHechas(e, i));
+    h += '<section class="bloque" data-i="' + i + '">' +
+         '<div class="col-tabla">' + pintaTabla(e, i, i === ult) + "</div>" +
+         '<div class="col-cuentas">' + cuentas + "</div>" +
+         "</section>";
+  });
+  const cont = $("lista-tablas");
+  cont.innerHTML = h;
+
+  /* La última tabla es la viva: cabeceras y filas pulsables. */
+  const bloque = cont.lastElementChild;
+  if (!bloque) return;
+  bloque.querySelectorAll("th.pulsable").forEach(th => {
+    th.addEventListener("click", () => eligeEntrada(+th.dataset.col));
+  });
+  bloque.querySelectorAll("tr.pulsa-fila").forEach(tr => {
+    tr.addEventListener("click", () => eligeSalida(+tr.dataset.fila));
+  });
+  const pulsa = (cont2, fn, attr) => {
+    if (!cont2) return;
+    cont2.querySelectorAll(".fila.pulsable").forEach(el => {
+      const v = +el.dataset[attr];
+      el.addEventListener("click", () => fn(v));
+      el.addEventListener("keydown", ev => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(v); }
+      });
+    });
+  };
+  pulsa($("filas-entra"), eligeEntrada, "col");
+  pulsa($("filas-sale"), eligeSalida, "fila");
+  const liga = (id, fn) => { const b = $(id); if (b) b.addEventListener("click", fn); };
+  liga("btn-pivotar", haciaElPivote);
+  liga("btn-sugerido", usaSugerencia);
+  liga("btn-seguir", resuelveTodo);
+}
+
+function actualizaBanda() {
+  const s = sugerencia(actual().T);
+  $("btn-resolver").disabled = s.j === null || s.r === null;
+  $("btn-deshacer").disabled = estado.tablas.length <= (hayAjuste() ? 2 : 1);
+}
+
+function pinta() {
+  sincronizaSeleccion();
+  pintaEnunciado();
+  sincronizaEditor();
+  pintaTablas();
+  actualizaBanda();
+  mideBanda();
+}
+
+/* ============================================================
+   6. Acciones
+   ============================================================ */
+function eligeEntrada(j) {
+  const T = actual().T;
+  if (esBasicaCol(T)[j] !== -1 || T.cols[j].t === "a") return;
+  estado.entra = j;
+  const co = cocientes(T, j);
+  const f = co.filas.find(x => x.minima) || co.filas.find(x => !x.p.esCero());
+  estado.sale = f ? f.i : null;
+  pinta();
+}
+function eligeSalida(i) {
+  const T = actual().T;
+  if (estado.entra !== null && T.M[i][estado.entra].esCero()) return;
+  estado.sale = i;
+  pinta();
+}
+function haciaLaUltima() {
+  const b = $("lista-tablas").lastElementChild;
+  if (b && b.scrollIntoView) b.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function haciaElPivote() {
+  const r = estado.sale, j = estado.entra;
+  if (r === null || j === null) return;
+  const T = actual().T;
+  if (T.M[r][j].esCero()) return;
+  const nueva = avanza(T, r, j);
+  actual().pivot = { r, j };
+  estado.tablas.push({ T: nueva, pivot: null });
+  estado.entra = null;
+  estado.sale = null;
+  avisoCopia("");
+  pinta();
+  haciaLaUltima();
+}
+function usaSugerencia() {
+  const s = sugerencia(actual().T);
+  if (s.j === null || s.r === null) return;
+  estado.entra = s.j;
+  estado.sale = s.r;
+  pinta();
+}
+function resuelveTodo() {
+  let guardia = 0;
+  for (;;) {
+    const T = actual().T;
+    const s = sugerencia(T);
+    if (s.j === null || s.r === null) break;
+    actual().pivot = { r: s.r, j: s.j };
+    estado.tablas.push({ T: avanza(T, s.r, s.j), pivot: null });
+    if (++guardia > 60) break;
+  }
+  estado.entra = null; estado.sale = null;
+  avisoCopia(guardia > 60 ? "Parado en 60 iteraciones." : "");
+  pinta();
+  haciaLaUltima();
+}
+function deshacer() {
+  if (estado.tablas.length <= (hayAjuste() ? 2 : 1)) return;
+  estado.tablas.pop();
+  actual().pivot = null;
+  estado.entra = null; estado.sale = null;
+  pinta();
+}
+
+/* ---------- exportar a LaTeX, en el formato de las tablas del libro ---------- */
+function aLaTeX() {
+  const T0 = estado.tablas[0].T, N = T0.N, m = T0.m, dos = T0.dosFases;
+  let s = "\\begin{table}[H]\n\\centering\n\\setlength{\\tabcolsep}{3pt}\n";
+  s += "\\begin{tabular}{" + (dos ? "p{2.2cm}" : "c") + "|c|" + "c".repeat(N) + "|l}\n\n";
+  s += "          &            & " + COLS.map((_, j) => nombreTeX(j)).join(" & ") + " &            \\\\\n\n";
+  estado.tablas.forEach((e, k) => {
+    const T = e.T;
+    s += "   \\multicolumn{1}{l|}{\\textbf{Tabla " + k + "}} " + "&           ".repeat(N + 2) + "\\\\\n";
+    filasCero(T).forEach(f0 => {
+      const rot = dos ? "   \\multicolumn{1}{r|}{fase " + f0.sub + "}" : "          ";
+      s += rot + " & " + txtTeX(f0.val) + " & " + f0.M.map(txtTeX).join(" & ") +
+           " & \\footnotesize{$" + f0.opsTeX + "$} \\\\\n";
+    });
+    s += "\\hline\n";
+    for (let i = 1; i <= m; i++) {
+      const et = T.cruda ? "          " : "   \\multicolumn{1}{r|}{" + nombreTeX(T.base[i - 1]) + "}";
+      s += et + " & " + txtTeX(T.val[i]) + " & " + T.M[i].map(txtTeX).join(" & ") +
+           " & \\footnotesize{$" + T.opsTeX[i] + "$} \\\\\n";
+    }
+    s += "\\hline\n";
+  });
+  s += "\\end{tabular}\n\\caption{tablas del método" + (dos ? " de las dos fases" : " del simplex") +
+       ".}\n\\end{table}\n";
+  return s;
+}
+function avisoCopia(t) { $("aviso-copia").textContent = t; }
+function copiaLaTeX() {
+  const txt = aLaTeX();
+  const fin = () => avisoCopia("Copiado.");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(fin, () => respaldoCopia(txt, fin));
+  } else respaldoCopia(txt, fin);
+}
+function respaldoCopia(txt, fin) {
+  const ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); fin(); } catch (e) { avisoCopia("No he podido copiar."); }
+  document.body.removeChild(ta);
+}
+
+/* ============================================================
+   7. Eventos
+   ============================================================ */
+$("btn-resolver").addEventListener("click", resuelveTodo);
+$("btn-deshacer").addEventListener("click", deshacer);
+$("btn-reiniciar").addEventListener("click", () => { reiniciaTablas(); avisoCopia(""); pinta(); });
+$("btn-latex").addEventListener("click", copiaLaTeX);
+
+const NOTA_LIBRO = "Ejemplo del capítulo 2: cuatro tablas, óptimo z = 20 con x₁ = 10 y x₃ = 0 " +
+  "(solución degenerada). Todas las restricciones son «≤», así que no hace falta la primera fase.";
+const NOTA_2FASES = "Ejemplo del capítulo 3, la empresa química: tabla 0 de datos, tres tablas de la " +
+  "primera fase (z′ sube de −36 a 0) y una más de la segunda; óptimo z = 39 con x₃ = 13.";
+const NOTA_NOFACT = "Ejemplo no factible del capítulo 3: la primera fase se para con z′ = −70, " +
+  "con a₁ = 30 y a₃ = 40, luego P no tiene ninguna solución factible.";
+
+function cargaLibro(P, nota) {
+  avisoCoef(""); avisoCopia("");
+  aplicaProblema(P, nota);
+}
+$("btn-libro").addEventListener("click", () => cargaLibro(PROB_LIBRO, NOTA_LIBRO));
+$("btn-libro3").addEventListener("click", () => cargaLibro(PROB_2FASES, NOTA_2FASES));
+$("btn-libro3nf").addEventListener("click", () => cargaLibro(PROB_NOFACT, NOTA_NOFACT));
+
+$("btn-azar").addEventListener("click", () => {
+  avisoCoef(""); avisoCopia("");
+  const g = generaAzar();
+  let nota;
+  if (!g.r) nota = "No he encontrado ninguno con estos ajustes; te dejo el último que salió.";
+  else if (g.r.fin === "optima") {
+    nota = "Acotado: llega a la óptima en " + g.r.iter + " iteración" + (g.r.iter === 1 ? "" : "es") +
+           " siguiendo las reglas.";
+  } else if (g.r.fin === "nofactible") {
+    nota = "No factible: la primera fase se para con z′ = " + txtF(analiza(g.r.T).z) +
+           " < 0 y alguna artificial no nula.";
+  } else if (g.r.fin === "noacotada") {
+    nota = "Este sale no acotado: alguna variable crece sin que ninguna básica la frene.";
+  } else {
+    nota = "No he encontrado uno con lo que pedías; te dejo el último que salió.";
+  }
+  aplicaProblema(g.crudo, nota);
+});
+["gen-n", "gen-m"].forEach(id => {
+  $(id).addEventListener("change", () => {
+    const n = Math.min(6, Math.max(2, +$("gen-n").value || 3));
+    const m = Math.min(5, Math.max(1, +$("gen-m").value || 3));
+    $("gen-n").value = n; $("gen-m").value = m;
+    /* Se redimensiona el problema conservando lo que había. */
+    const c = estado.crudo.c.slice(0, n);
+    while (c.length < n) c.push("1");
+    const A = estado.crudo.A.slice(0, m).map(f => {
+      const g = f.slice(0, n);
+      while (g.length < n) g.push("1");
+      return g;
+    });
+    while (A.length < m) A.push(Array.from({ length: n }, () => "1"));
+    const b = estado.crudo.b.slice(0, m);
+    while (b.length < m) b.push("10");
+    const rel = estado.crudo.rel.slice(0, m);
+    while (rel.length < m) rel.push("<=");
+    aplicaProblema({ titulo: "Problema editado a mano", c, A, b, rel }, "");
+  });
+});
+$("sel-modo").addEventListener("change", e => {
+  MODO_NUM = e.target.value;
+  $("sel-dec").disabled = MODO_NUM === "frac";
+  pinta();
+});
+$("sel-dec").addEventListener("change", e => { DEC = +e.target.value; pinta(); });
+$("sel-dec").disabled = true;
+
+/* ---------- la banda: plegar el enunciado y medir cuánto ocupa ---------- */
+function guarda(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sin permiso */ } }
+function recuerda(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+/* De este alto cuelgan el «top» de las tablas pegajosas y el scroll-margin de
+   cada bloque, así que nada queda nunca tapado por la banda. */
+function mideBanda() {
+  const alto = document.body.classList.contains("editando")
+    ? 8
+    : Math.round($("banda").getBoundingClientRect().height) + 8;
+  document.documentElement.style.setProperty("--alto-banda", alto + "px");
+}
+function aplicaPlegado(plegado) {
+  document.body.classList.toggle("plegado", plegado);
+  const b = $("btn-plegar");
+  b.setAttribute("aria-expanded", String(!plegado));
+  b.title = plegado
+    ? "Desplegar el enunciado completo"
+    : "Plegar el enunciado y dejar solo la función objetivo";
+  if (plegado && $("caja-ajustes").open) $("caja-ajustes").open = false;
+  mideBanda();
+}
+$("btn-plegar").addEventListener("click", () => {
+  const p = !document.body.classList.contains("plegado");
+  aplicaPlegado(p);
+  guarda("simplex-enunciado-plegado", p ? "1" : "0");
+});
+$("caja-ajustes").addEventListener("toggle", () => {
+  document.body.classList.toggle("editando", $("caja-ajustes").open);
+  mideBanda();
+});
+if (typeof ResizeObserver === "function") new ResizeObserver(mideBanda).observe($("banda"));
+window.addEventListener("resize", mideBanda);
+aplicaPlegado(recuerda("simplex-enunciado-plegado") === "1");
+
+(function pliegueIntro() {
+  const d = $("intro");
+  const estrecha = typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 1000px)").matches;
+  let guardado = null;
+  try { guardado = localStorage.getItem("simplex-intro-abierta"); } catch (e) { /* sin permiso */ }
+  d.open = guardado === null ? !estrecha : guardado === "1";
+  d.addEventListener("toggle", () => {
+    try { localStorage.setItem("simplex-intro-abierta", d.open ? "1" : "0"); } catch (e) { /* sin permiso */ }
+  });
+})();
+
+aplicaProblema(PROB_2FASES, NOTA_2FASES);
+</script>
+</body>
+</html>

@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teorema Fundamental en 2D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout: banco de trabajo en dos columnas — gráfico a la izquierda (pegajoso),
+   cálculos a la derecha; una sola columna por debajo de 900px. */
+:root {
+  /* Marca ETSII: azul oscuro #00549F, azul claro #00A9E0, verde #00A598; UPM #236DAC */
+  --etsii-azul-osc: #00549F;
+  --etsii-azul-clar: #00A9E0;
+  --etsii-verde: #00A598;
+  --upm-azul: #236DAC;
+
+  /* Semánticos (tema claro) */
+  --bg: #F4F7FB;
+  --superficie: #FFFFFF;
+  --superficie-2: #EDF2F9;
+  --fg: #0D1B2C;
+  --suave: #56687E;
+  --linea: #D3DEEB;
+  --primario: #00549F;        /* estructura, punto actual */
+  --sobre-primario: #FFFFFF;  /* texto sobre el azul oscuro */
+  --primario-tenue: #E3EEF8;
+  --direccion: #0089B8;       /* vector y */
+  --objetivo: #00806F;        /* función objetivo z */
+  --restriccion: #236DAC;     /* rectas de las restricciones */
+  --region: rgba(0, 169, 224, 0.13);
+  --alerta: #B23A22;
+  --alerta-tenue: #FBEAE5;
+  --sombra: 0 1px 2px rgba(13, 27, 44, .06), 0 8px 24px -12px rgba(13, 27, 44, .18);
+
+  --f-titulo: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-dato: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1420;
+    --superficie: #111E2C;
+    --superficie-2: #16273A;
+    --fg: #E7EFF8;
+    --suave: #93A6BC;
+    --linea: #24384F;
+    --primario: #4FA3E8;
+    --sobre-primario: #06121D;
+    --primario-tenue: #16293D;
+    --direccion: #37C3EC;
+    --objetivo: #2DCBBB;
+    --restriccion: #6AA7DD;
+    --region: rgba(0, 169, 224, 0.17);
+    --alerta: #FF9377;
+    --alerta-tenue: #35201B;
+    --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1420;
+  --superficie: #111E2C;
+  --superficie-2: #16273A;
+  --fg: #E7EFF8;
+  --suave: #93A6BC;
+  --linea: #24384F;
+  --primario: #4FA3E8;
+  --sobre-primario: #06121D;
+  --primario-tenue: #16293D;
+  --direccion: #37C3EC;
+  --objetivo: #2DCBBB;
+  --restriccion: #6AA7DD;
+  --region: rgba(0, 169, 224, 0.17);
+  --alerta: #FF9377;
+  --alerta-tenue: #35201B;
+  --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-texto);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+.envoltorio {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 2.5rem;
+}
+
+/* ---------- Cabecera ---------- */
+.cabecera { padding-block: 2rem 1.25rem; border-bottom: 1px solid var(--linea); }
+.sello {
+  font-family: var(--f-dato); font-size: .7rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--primario); font-weight: 600;
+}
+h1 {
+  font-family: var(--f-titulo); font-weight: 600;
+  font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.15;
+  margin: .3rem 0 .5rem; text-wrap: balance; letter-spacing: -.01em;
+}
+/* La presentación se pliega —en pantallas pequeñas se come la primera pantalla
+   entera— y, abierta, se reparte en dos columnas para ocupar todo el ancho. */
+.intro summary {
+  cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--primario);
+  padding: .25rem 0; list-style-position: outside;
+}
+.intro summary::marker { color: var(--primario); }
+.intro summary .cerrar, .intro[open] summary .abrir { display: none; }
+.intro[open] summary .cerrar { display: inline; }
+.entradilla {
+  margin: .35rem 0 .1rem; color: var(--suave);
+  columns: 2 23rem; column-gap: 2.2rem;      /* una sola columna si no caben dos */
+}
+.entradilla strong { color: var(--fg); font-weight: 500; }
+
+/* ---------- Rejilla principal ---------- */
+.lienzo {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 1.5rem; align-items: start; margin-top: 1.5rem;
+}
+@media (max-width: 980px) { .lienzo { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cada columna se desplaza por su cuenta y con su propia barra: asi el grafico
+   se queda quieto mientras subes o bajas hasta el paso con el que trabajas. */
+.columna-grafico, .columna-panel {
+  position: sticky; top: max(12px, env(safe-area-inset-top, 0px));
+  max-height: calc(100vh - max(12px, env(safe-area-inset-top, 0px)) - 1.5rem);
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  padding: 2px 8px 2px 2px;                  /* sitio para la sombra y la barra */
+  scrollbar-width: auto;          /* barra clasica, siempre visible al desbordar */
+  scrollbar-color: var(--primario) var(--superficie-2);
+}
+.columna-grafico::-webkit-scrollbar,
+.columna-panel::-webkit-scrollbar { width: 11px; }
+.columna-grafico::-webkit-scrollbar-track,
+.columna-panel::-webkit-scrollbar-track { background: var(--superficie-2); border-radius: 99px; }
+.columna-grafico::-webkit-scrollbar-thumb,
+.columna-panel::-webkit-scrollbar-thumb {
+  background: var(--primario); border-radius: 99px;
+  border: 2px solid var(--superficie-2); background-clip: padding-box;
+}
+.columna-grafico::-webkit-scrollbar-thumb:hover,
+.columna-panel::-webkit-scrollbar-thumb:hover { background: var(--direccion); background-clip: padding-box; }
+@media (max-width: 980px) {
+  .columna-grafico, .columna-panel {
+    position: static; max-height: none; overflow: visible; padding: 0;
+  }
+}
+
+.tarjeta {
+  background: var(--superficie); border: 1px solid var(--linea);
+  border-radius: 10px; box-shadow: var(--sombra);
+}
+.tarjeta + .tarjeta { margin-top: 1rem; }
+.tarjeta-cuerpo { padding: 1.1rem 1.15rem 1.25rem; }
+
+/* ---------- Gráfico ---------- */
+.marco-grafico { padding: .5rem .5rem .25rem; }
+svg.grafico { display: block; width: 100%; height: auto; max-width: 100%; touch-action: none; cursor: crosshair; }
+svg.grafico.modo-x0 { cursor: cell; }
+.leyenda {
+  display: flex; flex-wrap: wrap; gap: .35rem .9rem;
+  padding: .35rem .65rem .7rem; font-size: .78rem; color: var(--suave);
+}
+.leyenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.muestra { width: 15px; height: 3px; border-radius: 2px; flex: none; }
+.muestra.punto { width: 9px; height: 9px; border-radius: 50%; }
+
+/* ---------- Pasos ---------- */
+.paso-cab {
+  display: flex; align-items: baseline; gap: .55rem;
+  padding: .7rem 1.15rem; border-bottom: 1px solid var(--linea);
+  background: var(--superficie-2); border-radius: 10px 10px 0 0;
+}
+.paso-num {
+  font-family: var(--f-dato); font-size: .72rem; font-weight: 600;
+  color: var(--primario); letter-spacing: .08em;
+}
+.paso-tit { font-weight: 600; font-size: .96rem; margin: 0; }
+.paso-pista { margin-left: auto; font-size: .78rem; color: var(--suave); }
+.tarjeta.inactiva { opacity: .5; }
+.tarjeta.inactiva .tarjeta-cuerpo { pointer-events: none; }
+
+h3.sub {
+  font-size: .74rem; text-transform: uppercase; letter-spacing: .09em;
+  color: var(--suave); font-weight: 600; margin: 1.1rem 0 .45rem;
+}
+h3.sub:first-child { margin-top: 0; }
+p { margin: .5rem 0; }
+.nota { font-size: .85rem; color: var(--suave); }
+
+/* ---------- Vectores y datos ---------- */
+.vector { display: flex; flex-wrap: wrap; gap: .3rem; font-family: var(--f-dato); }
+.comp {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 62px; padding: .3rem .4rem; border-radius: 6px;
+  background: var(--superficie-2); border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+.comp .et { font-size: .68rem; color: var(--suave); }
+.comp .vl { font-size: .9rem; font-weight: 500; }
+.comp.cero { background: var(--primario-tenue); border-color: var(--primario); }
+.comp.cero .et, .comp.cero .vl { color: var(--primario); }
+.comp.neg .vl { color: var(--alerta); }
+
+.filas { display: grid; gap: .3rem; margin: .5rem 0; }
+.fila {
+  display: flex; justify-content: space-between; gap: 1rem;
+  font-size: .88rem; padding: .3rem .5rem; border-radius: 5px;
+  background: var(--superficie-2);
+}
+.fila .k { color: var(--suave); }
+.fila .v { font-family: var(--f-dato); font-variant-numeric: tabular-nums; }
+.fila.marcada { background: var(--primario-tenue); }
+.fila.marcada .k, .fila.marcada .v { color: var(--primario); font-weight: 500; }
+.fila.pulsable { cursor: pointer; transition: background-color .12s, box-shadow .12s; }
+.fila.pulsable:hover { background: var(--primario-tenue); }
+.fila.pulsable:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
+.fila.elegida { box-shadow: inset 0 0 0 1.6px var(--primario); }
+.fila.elegida .k::after { content: " ← paso actual"; color: var(--primario); font-weight: 500; }
+.rotulo-lado {
+  font-size: .76rem; font-weight: 600; letter-spacing: .01em;
+  color: var(--suave); margin: .4rem 0 -.05rem;
+}
+.rotulo-lado:first-child { margin-top: 0; }
+
+.formula {
+  font-family: var(--f-dato); font-size: .86rem; background: var(--superficie-2);
+  border-left: 3px solid var(--primario); border-radius: 0 6px 6px 0;
+  padding: .55rem .7rem; margin: .55rem 0; overflow-x: auto;
+  font-variant-numeric: tabular-nums; white-space: pre-wrap;
+}
+.formula.verde { border-left-color: var(--objetivo); }
+.formula.alerta { border-left-color: var(--alerta); background: var(--alerta-tenue); }
+
+.veredicto {
+  display: flex; gap: .55rem; align-items: flex-start;
+  padding: .6rem .7rem; border-radius: 7px; font-size: .88rem;
+  background: var(--primario-tenue); border: 1px solid var(--primario);
+}
+.veredicto.fin { background: color-mix(in srgb, var(--objetivo) 12%, transparent); border-color: var(--objetivo); }
+.veredicto.aviso { background: var(--alerta-tenue); border-color: var(--alerta); }
+.veredicto .icono { font-family: var(--f-dato); font-weight: 600; flex: none; }
+
+/* ---------- Controles ---------- */
+.controles { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+.campo { display: flex; flex-direction: column; gap: .2rem; }
+.campo label { font-size: .72rem; color: var(--suave); font-weight: 500; }
+input[type="number"] {
+  width: 90px; padding: .35rem .45rem; font-family: var(--f-dato); font-size: .9rem;
+  border: 1px solid var(--linea); border-radius: 6px;
+  background: var(--superficie); color: var(--fg);
+}
+input[type="range"] { width: 100%; accent-color: var(--direccion); }
+input[type="range"].fuera { accent-color: var(--alerta); }
+select {
+  padding: .35rem .45rem; font-family: var(--f-dato); font-size: .9rem;
+  border: 1px solid var(--linea); border-radius: 6px;
+  background: var(--superficie); color: var(--fg);
+}
+button {
+  font: inherit; font-size: .85rem; font-weight: 500; cursor: pointer;
+  padding: .4rem .75rem; border-radius: 6px;
+  border: 1px solid var(--linea); background: var(--superficie); color: var(--fg);
+}
+button:hover:not(:disabled) { border-color: var(--primario); color: var(--primario); }
+button.principal {
+  background: var(--primario); border-color: var(--primario); color: var(--sobre-primario);
+}
+button.principal:hover:not(:disabled) {
+  filter: brightness(1.08); color: var(--sobre-primario); border-color: var(--primario);
+}
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, svg.grafico:focus-visible {
+  outline: 2px solid var(--direccion); outline-offset: 2px;
+}
+.fila-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+
+/* ---------- Historial ---------- */
+table.historial { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table.historial th, table.historial td {
+  text-align: right; padding: .35rem .4rem; border-bottom: 1px solid var(--linea);
+  font-variant-numeric: tabular-nums;
+}
+table.historial th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); font-weight: 600; }
+table.historial td:first-child, table.historial th:first-child { text-align: left; font-family: var(--f-dato); }
+table.historial td { font-family: var(--f-dato); }
+.tabla-scroll { overflow-x: auto; }
+
+/* ---------- Modelo ---------- */
+details.modelo { margin-top: 1rem; }
+details.modelo summary {
+  cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--primario);
+  padding: .3rem 0; list-style-position: outside;
+}
+.modelo-cuerpo { font-size: .88rem; color: var(--suave); }
+.modelo-cuerpo .formula { color: var(--fg); }
+table.modelo-tabla { width: 100%; border-collapse: collapse; margin: .4rem 0 .9rem; }
+table.modelo-tabla th, table.modelo-tabla td {
+  padding: .4rem .55rem; border-bottom: 1px solid var(--linea);
+  vertical-align: baseline; text-align: left;
+}
+table.modelo-tabla tr:last-child th, table.modelo-tabla tr:last-child td { border-bottom: none; }
+table.modelo-tabla th {
+  width: 3.1rem; font-family: var(--f-dato); font-size: .8rem; font-weight: 600;
+  color: var(--primario); white-space: nowrap;
+}
+table.modelo-tabla td.expr {
+  font-family: var(--f-dato); color: var(--fg); white-space: nowrap;
+  font-variant-numeric: tabular-nums; padding-right: 1rem;
+}
+table.modelo-tabla td:last-child { font-size: .84rem; }
+
+#editor-coef { overflow-x: auto; }
+table.coef-tabla { border-collapse: collapse; margin: .2rem 0 .5rem; }
+table.coef-tabla th, table.coef-tabla td { padding: .15rem .3rem; text-align: center; }
+table.coef-tabla thead th {
+  font-family: var(--f-dato); font-size: .76rem; font-weight: 600; color: var(--suave);
+}
+table.coef-tabla tbody th {
+  font-family: var(--f-dato); font-size: .8rem; font-weight: 600;
+  color: var(--primario); text-align: right; padding-right: .45rem; white-space: nowrap;
+}
+table.coef-tabla input {
+  width: 4.2rem; padding: .25rem .35rem; text-align: right;
+  font-family: var(--f-dato); font-size: .85rem;
+  color: var(--fg); background: var(--superficie);
+  border: 1px solid var(--linea); border-radius: 5px;
+}
+table.coef-tabla input:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
+table.coef-tabla td.rel { font-family: var(--f-dato); color: var(--suave); }
+
+/* ---------- Escala del grafico y ajustes ---------- */
+.escala {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .1rem .65rem .8rem; font-size: .78rem; color: var(--suave);
+}
+.escala label { white-space: nowrap; font-weight: 500; }
+.escala input[type="range"] { flex: 1; min-width: 70px; }
+.escala .valor {
+  font-family: var(--f-dato); white-space: nowrap; min-width: 6.8rem; text-align: right;
+}
+.ajustes {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem 1.2rem;
+  padding: .85rem 1rem; margin-top: 1.5rem;
+  background: var(--superficie); border: 1px solid var(--linea); border-radius: 10px;
+}
+.ajustes .nota { margin: 0; flex: 1; min-width: 15rem; }
+
+footer {
+  margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--linea);
+  font-size: .8rem; color: var(--suave);
+}
+sub { font-size: .72em; }
+
+</style>
+</head>
+<body>
+<div class="envoltorio">
+
+<header class="cabecera">
+  <div class="sello">Programación Lineal · ETSII–UPM</div>
+  <h1>Teorema Fundamental en 2D</h1>
+  <details class="intro" id="intro" open>
+    <summary>
+      <span class="abrir">Qué hace esta página</span>
+      <span class="cerrar">Ocultar la presentación</span>
+    </summary>
+    <p class="entradilla">
+      La demostración constructiva del teorema, sobre el ejemplo de la planta química del capítulo 1.
+      Partiendo de una solución factible <strong>linealmente dependiente</strong>, en cada iteración
+      eliges tú la dirección <strong>y</strong> y el paso <strong>t</strong>; la página hace las cuentas
+      y dibuja a dónde te lleva. El método no busca el óptimo: garantiza llegar a una solución
+      linealmente independiente y factible <strong>no peor</strong> que la de partida.
+    </p>
+  </details>
+</header>
+
+<div class="lienzo">
+
+  <!-- ================= GRÁFICO ================= -->
+  <div class="columna-grafico">
+    <div class="tarjeta">
+      <div class="marco-grafico">
+        <svg class="grafico" id="svg" tabindex="0" role="img"
+             aria-label="Región de factibilidad del problema, solución actual y dirección elegida"></svg>
+      </div>
+      <div class="leyenda">
+        <span><i class="muestra" style="background:var(--restriccion)"></i>Restricciones</span>
+        <span><i class="muestra" style="background:repeating-linear-gradient(90deg,var(--objetivo) 0 4px,transparent 4px 7px)"></i><span id="leyenda-z">z</span></span>
+        <span><i class="muestra" style="background:var(--objetivo)"></i>camino recorrido</span>
+        <span><i class="muestra punto" style="background:var(--primario)"></i>xᵏ actual</span>
+        <span><i class="muestra" style="background:var(--direccion)"></i>dirección y</span>
+        <span><i class="muestra punto" style="background:var(--superficie);border:2px solid var(--direccion)"></i>xᵏ + t·y</span>
+        <span><i class="muestra" style="background:repeating-linear-gradient(90deg,var(--alerta) 0 4px,transparent 4px 7px)"></i>fuera de la región</span>
+      </div>
+      <div class="escala">
+        <label for="rango-zoom">Escala</label>
+        <input type="range" id="rango-zoom" min="100" max="800" value="100" step="5">
+        <span class="valor" id="val-zoom">x₁ hasta 16</span>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <div class="tarjeta-cuerpo">
+        <h3 class="sub">Solución de partida x⁰</h3>
+        <p class="nota" id="texto-x0"></p>
+        <div class="fila-botones">
+          <button id="btn-x0-libro">x⁰ del libro</button>
+          <button id="btn-x0-elegir">Elegir x⁰ en el gráfico</button>
+          <button id="btn-reiniciar">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+
+    <details class="modelo" open>
+      <summary>El modelo y los datos del problema</summary>
+      <div class="tarjeta" style="margin-top:.5rem">
+        <div class="tarjeta-cuerpo modelo-cuerpo">
+          <p id="relato"></p>
+          <p class="nota">Los coeficientes se cambian arriba, en el <strong>paso 0</strong>, al lado
+             del gráfico. Aquí queda el modelo con lo que significa cada restricción.</p>
+
+          <h3 class="sub">Modelo</h3>
+          <table class="modelo-tabla">
+            <tbody id="tabla-modelo"></tbody>
+          </table>
+
+          <h3 class="sub">Forma estándar</h3>
+          <p>Con una holgura por restricción quedan m = 3 ecuaciones y n = 5 variables. Toda
+             solución linealmente independiente tiene como mucho 3 componentes no nulas y,
+             por tanto, al menos 2 nulas.</p>
+          <table class="modelo-tabla">
+            <tbody id="tabla-estandar"></tbody>
+          </table>
+          <p id="parrafo-holguras"></p>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ================= PANEL DE CÁLCULO ================= -->
+  <div class="columna-panel">
+
+    <!-- Paso 0: el problema -->
+    <div class="tarjeta">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 0</span>
+        <p class="paso-tit">El problema</p>
+        <span class="paso-pista" id="pista-problema"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <div class="formula" id="form-problema"></div>
+        <h3 class="sub">Forma estándar, que es con la que se trabaja</h3>
+        <div class="formula" id="form-estandar"></div>
+
+        <h3 class="sub">Coeficientes</h3>
+        <p class="nota">Cambia cualquier número y el problema se rehace entero: la formulación de
+           aquí arriba, la región factible, las holguras, las direcciones admisibles, las rectas
+           del gráfico y las cuentas. Los términos independientes han de ser ≥ 0, para que x = 0
+           siga siendo factible y la forma estándar arranque con h = b.</p>
+        <div id="editor-coef"></div>
+        <div id="aviso-coef"></div>
+        <div class="fila-botones">
+          <button id="btn-prob-libro">Cargar los del libro</button>
+        </div>
+
+        <div id="diag-problema" style="margin-top:.9rem"></div>
+      </div>
+    </div>
+
+    <!-- Paso 1: estado -->
+    <div class="tarjeta">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 1</span>
+        <p class="paso-tit">Dónde estás</p>
+        <span class="paso-pista" id="pista-estado"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <h3 class="sub">Solución actual <span id="et-xk">x⁰</span></h3>
+        <div class="vector" id="vec-x"></div>
+        <div class="formula verde" id="calc-z"></div>
+        <h3 class="sub">¿Es linealmente independiente?</h3>
+        <div id="veredicto-dep"></div>
+      </div>
+    </div>
+
+    <!-- Paso 2: dirección y -->
+    <div class="tarjeta" id="tarjeta-y">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 2</span>
+        <p class="paso-tit">Elige la dirección y</p>
+        <span class="paso-pista" id="pista-y"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <p class="nota" id="texto-admisible"></p>
+        <h3 class="sub">Controles</h3>
+        <div class="controles" id="controles-y"></div>
+        <div class="fila-botones">
+          <button id="btn-y-libro">y del libro</button>
+          <button id="btn-y-signo">Cambiar el signo de y</button>
+        </div>
+        <h3 class="sub">El vector y completo</h3>
+        <div class="vector" id="vec-y"></div>
+        <p class="nota">y₃, y₄ e y₅ salen de resolver Ay = 0: y₃ = 3y₁ − y₂, y₄ = −y₂, y₅ = −y₁ + y₂.
+           Así, cualquier y que construyas cumple A(x + ty) = b.</p>
+        <div class="formula verde" id="calc-cy"></div>
+        <div id="veredicto-y"></div>
+      </div>
+    </div>
+
+    <!-- Paso 3: paso t -->
+    <div class="tarjeta" id="tarjeta-t">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 3</span>
+        <p class="paso-tit">Elige cuánto avanzar</p>
+        <span class="paso-pista" id="pista-t"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <h3 class="sub">Test del cociente</h3>
+        <p class="nota">Avanzando en el sentido de <strong>y</strong> (t &gt; 0) solo pueden anularse las
+           componentes con y<sub>i</sub> &lt; 0; retrocediendo (t &lt; 0), las de y<sub>i</sub> &gt; 0.
+           El test acota el paso por los dos lados. Los operandos del cociente se imprimen
+           con los decimales que hagan falta para que la división cuadre con el valor de t.
+           <strong>Pulsa cualquier fila</strong> para llevar el paso a ese valor exacto.</p>
+        <div class="filas" id="filas-cociente"></div>
+        <div class="formula" id="calc-t"></div>
+        <h3 class="sub">Paso elegido</h3>
+        <input type="range" id="rango-t" min="0" max="1000" value="1000" step="1"
+               aria-label="Paso t, a uno y otro lado de la solución actual">
+        <div class="filas">
+          <div class="fila"><span class="k">t elegido</span><span class="v" id="val-t">—</span></div>
+          <div class="fila marcada"><span class="k">z nueva = z + t·c·y</span><span class="v" id="val-znuevo">—</span></div>
+        </div>
+        <h3 class="sub">La solución x + t·y</h3>
+        <div class="vector" id="vec-nuevo"></div>
+        <div id="veredicto-t"></div>
+        <div class="fila-botones">
+          <button id="btn-tneg">t = t⁻</button>
+          <button id="btn-tcero">t = 0</button>
+          <button id="btn-tpos">t = t⁺</button>
+          <button class="principal" id="btn-avanzar">Avanzar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="tarjeta">
+      <div class="paso-cab">
+        <span class="paso-num">RESUMEN</span>
+        <p class="paso-tit">Iteraciones</p>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <div class="tabla-scroll">
+          <table class="historial">
+            <thead>
+              <tr><th>Solución</th><th>x₁</th><th>x₂</th><th>h₁</th><th>h₂</th><th>h₃</th><th>z</th><th>Posición</th></tr>
+            </thead>
+            <tbody id="cuerpo-historial"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="ajustes">
+  <div class="campo">
+    <label for="sel-dec">Decimales que se muestran</label>
+    <select id="sel-dec">
+      <option value="0">0</option>
+      <option value="1">1</option>
+      <option value="2" selected>2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+    </select>
+  </div>
+  <p class="nota">Solo afecta a cómo se presentan los números: los cálculos se hacen siempre con
+     todos los decimales. Con 2 decimales, el paso t = 0,52625 del libro aparece como 0,53.</p>
+</div>
+
+<footer>
+  Apuntes de Programación Lineal · Teorema Fundamental, sección «Ejemplo de aplicación».
+  El x⁰ de partida conserva los redondeos del libro (6,37; 7,58; …).
+</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Datos del problema
+   ============================================================ */
+/* El problema del capítulo 1: max c·x sujeto a tres restricciones ≤ en dos
+   variables. Es el que se carga de salida y al que se vuelve con el botón
+   «Cargar los del libro»; todo lo demás (columnas de A, holguras, direcciones
+   de Ay = 0, región factible, rectas y textos) se deduce de aquí. */
+const PROB_LIBRO = {
+  relato: "Una planta química fabrica los productos A (x₁) y B (x₂), en toneladas por semana, "
+        + "con márgenes de 1 y 2 u.m./t.",
+  ejeX: "x₁ (producto A, t/semana)",
+  c: [1, 2],
+  cNota: "Margen total de la semana, en u.m.",
+  R: [
+    { a: [-3, 1], b: 2,
+      nota: "Materia prima: cada t de B consume 1 t y cada t de A genera 3 t, y se dispone de 2 t",
+      hNota: "h₁ = materia prima sin consumir",
+      frontera: "la materia prima está agotada" },
+    { a: [0, 1], b: 11,
+      nota: "Demanda del mercado: como mucho 11 t de B",
+      hNota: "h₂ = demanda de B sin cubrir",
+      frontera: "el mercado está saturado" },
+    { a: [1, -1], b: 3,
+      nota: "Producción equilibrada: A no puede superar a B en más de 3 t",
+      hNota: "h₃ = margen hasta el desequilibrio máximo",
+      frontera: "el equilibrio está en el límite" },
+  ],
+  x0: [6.37, 7.58],
+  yLibro: { 0: [12, 4], 1: [1, 1] },             // los dos vectores y del libro
+  ptos: { 0: [6.37, 7.58], 1: [12.685, 9.685] }, // x⁰ y x¹ del libro
+};
+const clonaProblema = q => JSON.parse(JSON.stringify(q));
+
+let P = clonaProblema(PROB_LIBRO);                // problema vigente
+let COLS = [];                                    // columnas de A, una por variable
+let C = [];                                       // coeficientes de z, con las holguras
+let FRONTERA = [];                                // qué significa que la componente sea 0
+let DIRFILA = [];                                 // y_i en función de (y1, y2), con Ay = 0
+let VERTICES = [];                                // vértices del polígono factible
+const ET = ["x₁", "x₂", "h₁", "h₂", "h₃"];
+const VAR = ["x₁", "x₂"];
+const EPS = 1e-9;
+
+/** ¿Sigue siendo el problema del libro? Decide si se enseña el relato de la
+ *  planta química y si tienen sentido los botones «del libro». */
+function esDelLibro() {
+  return P.c.every((v, i) => v === PROB_LIBRO.c[i])
+    && P.R.every((r, i) => r.b === PROB_LIBRO.R[i].b
+                        && r.a.every((v, j) => v === PROB_LIBRO.R[i].a[j]));
+}
+
+/* ============================================================
+   Utilidades numéricas
+   ============================================================ */
+const holguras = (a, b) => P.R.map(r => r.b - r.a[0] * a - r.a[1] * b);
+const completa = (a, b) => [a, b, ...holguras(a, b)];
+const yCompleto = (y1, y2) => DIRFILA.map(f => f[0] * y1 + f[1] * y2);
+const zDe = x => x.reduce((s, v, i) => s + C[i] * v, 0);
+const esCero = v => Math.abs(v) < 1e-7;
+
+/** Signo menos tipográfico, como en el resto de la página. */
+const menos = t => t.replace("-", "−");
+let DEC = 2;                       // decimales que se muestran (ajustable al pie)
+/** Decimales fijos, para columnas y vectores alineados. */
+const fmt = v => (esCero(v) ? "0" : menos(v.toFixed(DEC)));
+/** Sin ceros de relleno, para las formulas en linea. */
+const num = v => (esCero(v) ? "0" : menos(parseFloat(v.toFixed(DEC)).toString()));
+/** «−3x₁ + x₂», saltando coeficientes nulos y los unos redundantes. */
+function expresion(coef, nombres = VAR) {
+  let s = "";
+  coef.forEach((ci, i) => {
+    if (esCero(ci)) return;
+    const m = Math.abs(ci);
+    const cuerpo = (Math.abs(m - 1) < 1e-9 ? "" : num(m)) + nombres[i];
+    s += s === "" ? (ci < 0 ? "−" + cuerpo : cuerpo)
+                  : (ci < 0 ? ` − ${cuerpo}` : ` + ${cuerpo}`);
+  });
+  return s === "" ? "0" : s;
+}
+
+/** «6,37 + 2(7,58)»: la combinación c·v con los valores ya puestos. */
+function combinacion(coef, vals, f) {
+  let s = "";
+  coef.forEach((ci, i) => {
+    if (esCero(ci)) return;
+    const m = Math.abs(ci);
+    let v = f(vals[i]);
+    if (s !== "" && v.startsWith("−")) v = `(${v})`;
+    const cuerpo = Math.abs(m - 1) < 1e-9 ? v : `${num(m)}(${v})`;
+    s += s === "" ? (ci < 0 ? "−" + cuerpo : cuerpo)
+                  : (ci < 0 ? ` − ${cuerpo}` : ` + ${cuerpo}`);
+  });
+  return s === "" ? "0" : s;
+}
+
+/** Operandos de un cociente, con los decimales justos para que la división
+ *  impresa reproduzca el valor de t: redondear el divisor a DEC decimales
+ *  falsearía la cuenta (6,37 / 0,23 = 27,7, no 28,31), porque al dividir por un
+ *  número pequeño el error relativo del redondeo se dispara. */
+function cociente(a, b, t) {
+  const tol = 0.5 * Math.pow(10, -DEC);
+  for (let d = DEC; d <= DEC + 5; d++) {
+    const ra = parseFloat(a.toFixed(d)), rb = parseFloat(b.toFixed(d));
+    if (rb !== 0 && Math.abs(ra / rb - t) < tol) {
+      return { txt: `${menos(String(ra))} / ${menos(String(rb))}`, exacto: true };
+    }
+  }
+  return { txt: `${menos(num(a))} / ${menos(num(b))}`, exacto: false };
+}
+
+/** Rango de un conjunto de vectores de R³ (eliminación gaussiana). */
+function rango(vs) {
+  const m = vs.map(v => v.slice());
+  let r = 0;
+  for (let j = 0; j < 3 && r < m.length; j++) {
+    let piv = -1, mejor = 1e-9;
+    for (let i = r; i < m.length; i++) {
+      if (Math.abs(m[i][j]) > mejor) { mejor = Math.abs(m[i][j]); piv = i; }
+    }
+    if (piv < 0) continue;
+    [m[r], m[piv]] = [m[piv], m[r]];
+    for (let i = r + 1; i < m.length; i++) {
+      const f = m[i][j] / m[r][j];
+      for (let k = j; k < 3; k++) m[i][k] -= f * m[r][k];
+    }
+    r++;
+  }
+  return r;
+}
+
+/** Subespacio de direcciones admisibles: y_i = 0 para cada x_i = 0. */
+function admisible(ceros) {
+  const filas = ceros.map(i => DIRFILA[i]);
+  const indep = [];
+  for (const f of filas) {
+    if (Math.hypot(f[0], f[1]) < 1e-12) continue;
+    if (indep.length === 0) indep.push(f);
+    else if (indep.length === 1 &&
+             Math.abs(indep[0][0] * f[1] - indep[0][1] * f[0]) > 1e-9) indep.push(f);
+  }
+  if (indep.length === 0) return { dim: 2, base: [[1, 0], [0, 1]] };
+  if (indep.length === 1) {
+    let d = [-indep[0][1], indep[0][0]];
+    // se orienta hacia donde z no empeora, para que λ > 0 sea el sentido útil
+    if (d[0] + 2 * d[1] < -1e-12) d = [-d[0], -d[1]];
+    return { dim: 1, base: [d] };
+  }
+  return { dim: 0, base: [] };
+}
+
+/** Proyección de (v1,v2) sobre el subespacio admisible. */
+function proyecta(v, adm) {
+  if (adm.dim === 2) return v.slice();
+  if (adm.dim === 0) return [0, 0];
+  const d = adm.base[0];
+  const k = (v[0] * d[0] + v[1] * d[1]) / (d[0] * d[0] + d[1] * d[1]);
+  return [k * d[0], k * d[1]];
+}
+
+function dentroRegion(a, b) {
+  if (a < -EPS || b < -EPS) return false;
+  const h = holguras(a, b);
+  return h.every(v => v >= -1e-7);
+}
+
+/* ============================================================
+   Estado
+   ============================================================ */
+const estado = {
+  x: completa(PROB_LIBRO.x0[0], PROB_LIBRO.x0[1]),
+  y: [12, 4],
+  t: null,              // paso elegido; null = usar t⁺ (el del teorema)
+  k: 0,                 // número de iteración
+  hist: [],             // [{x, z, y, t}]
+  eligiendoX0: false,
+};
+
+function reinicia(x1, x2) {
+  estado.x = completa(x1, x2);
+  estado.k = 0;
+  estado.hist = [];
+  estado.t = null;
+  estado.eligiendoX0 = false;
+  const adm = admisible(cerosDe(estado.x));
+  estado.y = adm.dim === 2 ? [12, 4] : proyecta([1, 1], adm);
+  if (Math.hypot(...estado.y) < EPS && adm.dim === 1) estado.y = adm.base[0].slice();
+  pinta();
+}
+const cerosDe = x => x.map((v, i) => (esCero(v) ? i : -1)).filter(i => i >= 0);
+
+/** Lectura geométrica según cuántas componentes se anulan. */
+function posicionDe(x) {
+  const n = cerosDe(x).length;
+  if (n === 0) return "interior";
+  if (n === 1) return "arista";
+  return "vértice";
+}
+
+/* ============================================================
+   Gráfico
+   ============================================================ */
+const MG = { l: 44, r: 26, t: 20, b: 38 };
+const ANCHO = 560;
+let RANGO_X = 17.1, RANGO_Y = 13.5;             // ventana vigente, en unidades del problema
+const ASPECTO = RANGO_Y / RANGO_X;              // proporción del lienzo, que no cambia
+const X1MIN = -0.9, X2MIN = -0.9;
+let zoom = 1, X1MAX, X2MAX, ESC;
+const ZOOM_MAX = 8;                             // hasta dónde se deja alejar la vista
+const ALTO = ANCHO * RANGO_Y / RANGO_X;         // el lienzo no cambia de tamano al alejar la vista
+function aplicaZoom(k) {
+  zoom = k;
+  X1MAX = X1MIN + RANGO_X * k;
+  X2MAX = X2MIN + RANGO_Y * k;
+  ESC = ANCHO / (RANGO_X * k);                  // misma escala en los dos ejes
+}
+aplicaZoom(1);
+const svg = document.getElementById("svg");
+svg.setAttribute("viewBox", `0 0 ${MG.l + ANCHO + MG.r} ${MG.t + ALTO + MG.b}`);
+
+const sx = a => MG.l + (a - X1MIN) * ESC;
+const sy = b => MG.t + ALTO - (b - X2MIN) * ESC;
+
+const NS = "http://www.w3.org/2000/svg";
+function nodo(tag, attrs = {}, texto) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+
+/** Recorta la recta a·x₁ + b·x₂ = k al rectángulo visible. */
+function recorta(a, b, k) {
+  const pts = [];
+  const mete = (p) => {
+    if (!pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-7)) pts.push(p);
+  };
+  if (Math.abs(b) > 1e-12) for (const X of [X1MIN, X1MAX]) {
+    const Y = (k - a * X) / b;
+    if (Y >= X2MIN - 1e-9 && Y <= X2MAX + 1e-9) mete([X, Y]);
+  }
+  if (Math.abs(a) > 1e-12) for (const Y of [X2MIN, X2MAX]) {
+    const X = (k - b * Y) / a;
+    if (X >= X1MIN - 1e-9 && X <= X1MAX + 1e-9) mete([X, Y]);
+  }
+  return pts.slice(0, 2);
+}
+
+/** Mayor s ≥ 0 con x + s·d dentro del rectángulo visible. */
+/** Recorta un polígono convexo con el semiplano a·x ≤ k (Sutherland-Hodgman). */
+function recortaSemiplano(poli, a, b, k) {
+  const fuera = q => a * q[0] + b * q[1] - k;
+  const res = [];
+  for (let i = 0; i < poli.length; i++) {
+    const q1 = poli[i], q2 = poli[(i + 1) % poli.length];
+    const d1 = fuera(q1), d2 = fuera(q2);
+    if (d1 <= 1e-9) res.push(q1);
+    if ((d1 > 1e-9) !== (d2 > 1e-9)) {
+      const u = d1 / (d1 - d2);
+      res.push([q1[0] + u * (q2[0] - q1[0]), q1[1] + u * (q2[1] - q1[1])]);
+    }
+  }
+  return res;
+}
+
+/** Punto medio del lado que una restricción aporta al polígono, si lo aporta. */
+function ladoDe(r, poli) {
+  const sobre = q => Math.abs(r.a[0] * q[0] + r.a[1] * q[1] - r.b) < 1e-6 * (1 + Math.abs(r.b));
+  for (let j = 0; j < poli.length; j++) {
+    const q1 = poli[j], q2 = poli[(j + 1) % poli.length];
+    if (sobre(q1) && sobre(q2) && Math.hypot(q2[0] - q1[0], q2[1] - q1[1]) > 1e-6) {
+      return [(q1[0] + q2[0]) / 2, (q1[1] + q2[1]) / 2];
+    }
+  }
+  return null;
+}
+
+/** El polígono factible dentro de una caja: x ≥ 0 y las tres restricciones. */
+function poligonoFactible(caja) {
+  let poli = [[caja[0], caja[1]], [caja[2], caja[1]], [caja[2], caja[3]], [caja[0], caja[3]]];
+  poli = recortaSemiplano(poli, -1, 0, 0);        // x₁ ≥ 0
+  poli = recortaSemiplano(poli, 0, -1, 0);        // x₂ ≥ 0
+  for (const r of P.R) poli = recortaSemiplano(poli, r.a[0], r.a[1], r.b);
+  return poli;
+}
+
+/* Direcciones de recesión: las d ≠ 0 con d ≥ 0 y A·d ≤ 0, es decir, aquellas por
+   las que se puede caminar desde cualquier punto factible sin salirse nunca. El
+   cono que forman está generado por rayos extremos, y esos solo pueden ir en la
+   dirección de los ejes o de los lados, así que basta mirar esos candidatos. */
+function direccionesDeRecesion() {
+  const cand = [[1, 0], [0, 1]];
+  for (const r of P.R) cand.push([-r.a[1], r.a[0]], [r.a[1], -r.a[0]]);
+  const vale = d => Math.hypot(d[0], d[1]) > 1e-9
+    && d[0] >= -1e-9 && d[1] >= -1e-9
+    && P.R.every(r => r.a[0] * d[0] + r.a[1] * d[1] <= 1e-9);
+  const res = [];
+  for (const d of cand.filter(vale)) {
+    const n = Math.hypot(d[0], d[1]);
+    const u = [d[0] / n, d[1] / n];
+    if (!res.some(q => Math.hypot(q[0] - u[0], q[1] - u[1]) < 1e-7)) res.push(u);
+  }
+  return res;
+}
+
+/** Región acotada o no, y si z se escapa por alguna de esas direcciones. */
+function diagnostico() {
+  const rayos = direccionesDeRecesion();
+  let rayo = null, valor = -Infinity;
+  for (const d of rayos) {
+    const v = P.c[0] * d[0] + P.c[1] * d[1];
+    if (v > valor) { valor = v; rayo = d; }
+  }
+  return {
+    rayos,
+    regionIlimitada: rayos.length > 0,
+    zIlimitada: rayos.length > 0 && valor > 1e-9,
+    rayo, valor,
+  };
+}
+
+const CAJA = 1e4;                                 // caja auxiliar para detectar vértices
+/** Vértices de verdad del polígono: los que no se apoyan en la caja auxiliar. */
+function verticesReales() {
+  const poli = poligonoFactible([-1, -1, CAJA, CAJA]);
+  const limpia = v => (Math.abs(v) < 1e-9 ? 0 : v);
+  return {
+    pts: poli.filter(q => q[0] < CAJA - 1 && q[1] < CAJA - 1)
+             .map(q => [limpia(q[0]), limpia(q[1])]),
+    ilimitado: poli.some(q => q[0] > CAJA - 1 || q[1] > CAJA - 1),
+  };
+}
+
+function alcance(p, d) {
+  let s = Infinity;
+  const lim = (pi, di, lo, hi) => {
+    if (Math.abs(di) < 1e-12) return;
+    s = Math.min(s, Math.max((lo - pi) / di, (hi - pi) / di));
+  };
+  lim(p[0], d[0], X1MIN, X1MAX);
+  lim(p[1], d[1], X2MIN, X2MAX);
+  return Number.isFinite(s) ? Math.max(s, 0) : 0;
+}
+
+/* --- capas estáticas --- */
+const capaFondo = nodo("g");
+const capaDin = nodo("g");
+svg.append(capaFondo, capaDin);
+
+function dibujaFondo() {
+  capaFondo.textContent = "";
+  // al alejar la vista, la rejilla se espacia para no emborronar el dibujo
+  // El espaciado se adapta al tamaño de la ventana: con coeficientes pequeños la
+  // región ocupa pocas unidades y una rejilla de 2 en 2 se quedaría en nada.
+  const vista = RANGO_X * zoom;
+  const paso = vista <= 3 ? 0.25 : vista <= 6 ? 0.5 : vista <= 12 ? 1
+             : vista <= 20 ? 2 : vista <= 45 ? 5 : vista <= 100 ? 10 : 20;
+  // rejilla
+  for (let v = 0; v <= X1MAX; v += paso) {
+    capaFondo.append(nodo("line", {
+      x1: sx(v), y1: sy(X2MIN), x2: sx(v), y2: sy(X2MAX),
+      stroke: "var(--linea)", "stroke-width": 1,
+    }));
+  }
+  for (let v = 0; v <= X2MAX; v += paso) {
+    capaFondo.append(nodo("line", {
+      x1: sx(X1MIN), y1: sy(v), x2: sx(X1MAX), y2: sy(v),
+      stroke: "var(--linea)", "stroke-width": 1,
+    }));
+  }
+  // Región factible: se recorta contra la ventana, así también sale bien cuando
+  // los coeficientes dan una región ilimitada.
+  const region = poligonoFactible([X1MIN, X2MIN, X1MAX, X2MAX]);
+  if (region.length > 2) {
+    capaFondo.append(nodo("polygon", {
+      points: region.map(([a, b]) => `${sx(a)},${sy(b)}`).join(" "),
+      fill: "var(--region)", stroke: "none",
+    }));
+  }
+  // Rectas de las restricciones, con su ecuación y su sello «Ri · hi»: sobre la
+  // recta esa holgura vale 0, así se ve qué h se anula en cada lado.
+  P.R.forEach((r, i) => {
+    const p = recorta(r.a[0], r.a[1], r.b);
+    if (p.length < 2) return;
+    capaFondo.append(nodo("line", {
+      x1: sx(p[0][0]), y1: sy(p[0][1]), x2: sx(p[1][0]), y2: sy(p[1][1]),
+      stroke: "var(--restriccion)", "stroke-width": 1.6, "stroke-opacity": .85,
+    }));
+    // El rótulo va en el punto medio del lado que esta restricción aporta al
+    // polígono, apartado hacia fuera de la región: ahí no tapa ni el camino ni
+    // los otros rótulos. Si la restricción es redundante (no toca la frontera),
+    // se cae al centro del trozo de recta que se ve.
+    const medio = ladoDe(r, region)
+      || [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2];
+    let texto = `R${i + 1} · ${ET[i + 2]} · ${expresion(r.a)} = ${num(r.b)}`;
+    let ancho = 6.7 * texto.length + 10;
+    if (ancho > .46 * ANCHO) {                    // no cabe: solo el nombre
+      texto = `R${i + 1} · ${ET[i + 2]}`;
+      ancho = 6.7 * texto.length + 10;
+    }
+    // normal exterior: a·x ≤ b, así que +a apunta fuera (en píxeles, y va al revés)
+    const nx = r.a[0] * ESC, ny = -r.a[1] * ESC;
+    const nn = Math.hypot(nx, ny) || 1;
+    const sep = 15;
+    const cx0 = sx(medio[0]) + sep * nx / nn;
+    const cy0 = sy(medio[1]) + sep * ny / nn;
+    const mete = a => Math.min(Math.max(cx0, MG.l + a / 2), MG.l + ANCHO - a / 2);
+    // Si para que quepa hubiera que moverlo de su sitio, mejor acortarlo: así el
+    // rótulo no se mete en la región ni se sube encima de su propia recta.
+    if (Math.abs(mete(ancho) - cx0) > 6) {
+      texto = `R${i + 1} · ${ET[i + 2]}`;
+      ancho = 6.7 * texto.length + 10;
+    }
+    const cx = mete(ancho);
+    const cy = Math.min(Math.max(cy0, MG.t + 11), MG.t + ALTO - 11);
+    capaFondo.append(nodo("rect", {
+      x: cx - ancho / 2, y: cy - 9, width: ancho, height: 18, rx: 9,
+      fill: "var(--superficie)", stroke: "var(--restriccion)",
+      "stroke-width": 1, "stroke-opacity": .5,
+    }));
+    capaFondo.append(nodo("text", {
+      x: cx, y: cy + 4, "text-anchor": "middle", "font-size": 11,
+      "font-weight": 600, fill: "var(--restriccion)", "font-family": "var(--f-dato)",
+    }, texto));
+  });
+  // ejes
+  capaFondo.append(nodo("line", {
+    x1: sx(X1MIN), y1: sy(0), x2: sx(X1MAX), y2: sy(0),
+    stroke: "var(--suave)", "stroke-width": 1.4,
+  }));
+  capaFondo.append(nodo("line", {
+    x1: sx(0), y1: sy(X2MIN), x2: sx(0), y2: sy(X2MAX),
+    stroke: "var(--suave)", "stroke-width": 1.4,
+  }));
+  for (let v = paso; v <= X1MAX; v += paso) {
+    capaFondo.append(nodo("text", {
+      x: sx(v), y: sy(0) + 15, "text-anchor": "middle", "font-size": 11,
+      fill: "var(--suave)", "font-family": "var(--f-dato)",
+    }, v));
+  }
+  for (let v = paso; v <= X2MAX; v += paso) {
+    capaFondo.append(nodo("text", {
+      x: sx(0) - 7, y: sy(v) + 4, "text-anchor": "end", "font-size": 11,
+      fill: "var(--suave)", "font-family": "var(--f-dato)",
+    }, v));
+  }
+  capaFondo.append(nodo("text", {
+    x: sx(X1MAX) - 2, y: sy(0) + 28, "text-anchor": "end", "font-size": 12,
+    fill: "var(--suave)", "font-family": "var(--f-dato)",
+  }, P.ejeX));
+  capaFondo.append(nodo("text", {
+    x: 13, y: MG.t + 4, "text-anchor": "start", "font-size": 12,
+    fill: "var(--suave)", "font-family": "var(--f-dato)",
+  }, "x₂"));
+  // vértices del polígono
+  for (const [a, b] of VERTICES) {
+    capaFondo.append(nodo("circle", {
+      cx: sx(a), cy: sy(b), r: 3, fill: "var(--superficie)",
+      stroke: "var(--restriccion)", "stroke-width": 1.5,
+    }));
+  }
+}
+dibujaFondo();
+
+/* --- capa dinámica --- */
+function dibujaDinamico(d) {
+  capaDin.textContent = "";
+  const { x, y, t, tPos, tNeg, adm, fuera } = d;
+  const p = [x[0], x[1]];
+
+  // recta de nivel de z por el punto actual
+  const z = zDe(x);
+  const pz = recorta(P.c[0], P.c[1], z);
+  if (pz.length === 2) {
+    capaDin.append(nodo("line", {
+      x1: sx(pz[0][0]), y1: sy(pz[0][1]), x2: sx(pz[1][0]), y2: sy(pz[1][1]),
+      stroke: "var(--objetivo)", "stroke-width": 1.6, "stroke-dasharray": "6 4",
+      "stroke-opacity": .5,
+    }));
+    // la etiqueta va bajo el extremo derecho de la recta: ahí queda fuera del
+    // polígono y, como la recta sube hacia la izquierda, no la tapa
+    const dcha = pz[0][0] > pz[1][0] ? pz[0] : pz[1];
+    capaDin.append(nodo("text", {
+      x: sx(dcha[0]) - 5,
+      y: Math.max(MG.t + 14, Math.min(MG.t + ALTO - 6, sy(dcha[1]) + 15)),
+      "text-anchor": "end", "font-size": 11.5,
+      fill: "var(--objetivo)", "font-family": "var(--f-dato)",
+    }, `z = ${fmt(z)}`));
+  }
+
+  // frontera activa resaltada
+  for (const i of cerosDe(x)) {
+    // La recta donde esa componente se anula: los ejes para x₁ y x₂, y la
+    // frontera de la restricción para cada holgura, con los coeficientes
+    // vigentes (no los del libro: se pueden haber editado).
+    const fila = [[1, 0, 0], [0, 1, 0], ...P.R.map(r => [r.a[0], r.a[1], r.b])][i];
+    const pf = recorta(fila[0], fila[1], fila[2]);
+    if (pf.length === 2) {
+      capaDin.append(nodo("line", {
+        x1: sx(pf[0][0]), y1: sy(pf[0][1]), x2: sx(pf[1][0]), y2: sy(pf[1][1]),
+        stroke: "var(--primario)", "stroke-width": 3.4, "stroke-opacity": .35,
+        "stroke-linecap": "round",
+      }));
+    }
+  }
+
+  // camino ya recorrido: queda fijo en verde
+  const puntos = [...d.hist.map(h => [h.x[0], h.x[1]]), p];
+  for (let i = 1; i < puntos.length; i++) {
+    capaDin.append(nodo("line", {
+      x1: sx(puntos[i - 1][0]), y1: sy(puntos[i - 1][1]),
+      x2: sx(puntos[i][0]), y2: sy(puntos[i][1]),
+      stroke: "var(--objetivo)", "stroke-width": 2.8, "stroke-linecap": "round",
+    }));
+  }
+  puntos.slice(0, -1).forEach(([a, b], i) => {
+    capaDin.append(nodo("circle", {
+      cx: sx(a), cy: sy(b), r: 4.5, fill: "var(--superficie)",
+      stroke: "var(--objetivo)", "stroke-width": 2.2,
+    }));
+    capaDin.append(nodo("text", {
+      x: sx(a) - 9, y: sy(b) - 9, "text-anchor": "end", "font-size": 11.5,
+      fill: "var(--objetivo)", "font-family": "var(--f-dato)",
+    }, `x${sup(i)}`));
+  });
+
+  const hayY = Math.hypot(y[0], y[1]) > EPS;
+
+  // dirección admisible (cuando solo queda una recta posible)
+  if (adm.dim === 1) {
+    const dd = adm.base[0];
+    const s1 = alcance(p, dd), s2 = alcance(p, [-dd[0], -dd[1]]);
+    capaDin.append(nodo("line", {
+      x1: sx(p[0] - s2 * dd[0]), y1: sy(p[1] - s2 * dd[1]),
+      x2: sx(p[0] + s1 * dd[0]), y2: sy(p[1] + s1 * dd[1]),
+      stroke: "var(--direccion)", "stroke-width": 1.2, "stroke-dasharray": "2 5",
+      "stroke-opacity": .8,
+    }));
+  }
+
+  if (hayY) {
+    const nrm = Math.hypot(y[0], y[1]);
+    const u = [y[0] / nrm, y[1] / nrm];
+    const traza = (ta, tb, attrs) => capaDin.append(nodo("line", Object.assign({
+      x1: sx(p[0] + ta * y[0]), y1: sy(p[1] + ta * y[1]),
+      x2: sx(p[0] + tb * y[0]), y2: sy(p[1] + tb * y[1]),
+    }, attrs)));
+
+    // la cuerda admisible completa, de t⁻ a t⁺
+    traza(tNeg, tPos, {
+      stroke: "var(--direccion)", "stroke-width": 1.5, "stroke-opacity": .45,
+    });
+    // marcas en los dos limites de factibilidad
+    const perp = [-u[1], u[0]], marca = 5 / ESC;
+    for (const tb of [tNeg, tPos]) {
+      if (Math.abs(tb) < EPS) continue;
+      const q = [p[0] + tb * y[0], p[1] + tb * y[1]];
+      capaDin.append(nodo("line", {
+        x1: sx(q[0] - marca * perp[0]), y1: sy(q[1] - marca * perp[1]),
+        x2: sx(q[0] + marca * perp[0]), y2: sy(q[1] + marca * perp[1]),
+        stroke: "var(--direccion)", "stroke-width": 2, "stroke-opacity": .85,
+      }));
+    }
+    // tramo elegido: azul mientras es factible, rojo discontinuo en cuanto se sale
+    const tDentro = Math.max(tNeg, Math.min(tPos, t));
+    if (Math.abs(tDentro) > EPS) {
+      traza(0, tDentro, {
+        stroke: "var(--direccion)", "stroke-width": 3.2, "stroke-linecap": "round",
+      });
+    }
+    if (t > tPos + EPS || t < tNeg - EPS) {
+      traza(t > 0 ? tPos : tNeg, t, {
+        stroke: "var(--alerta)", "stroke-width": 2.8, "stroke-dasharray": "5 4",
+        "stroke-linecap": "round",
+      });
+    }
+    // punta de flecha y candidato x + t·y
+    if (Math.abs(t) > EPS) {
+      const q = [p[0] + t * y[0], p[1] + t * y[1]];
+      const sg = t > 0 ? 1 : -1;
+      const ang = Math.atan2(-sg * y[1], sg * y[0]) * 180 / Math.PI;
+      capaDin.append(nodo("polygon", {
+        points: "0,0 -9,-4 -9,4",
+        fill: fuera ? "var(--alerta)" : "var(--direccion)", "fill-opacity": .75,
+        transform: `translate(${sx(q[0])},${sy(q[1])}) rotate(${ang})`,
+      }));
+      capaDin.append(nodo("circle", {
+        cx: sx(q[0]), cy: sy(q[1]), r: 5.5, fill: "var(--superficie)",
+        stroke: fuera ? "var(--alerta)" : "var(--direccion)", "stroke-width": 2.5,
+      }));
+    }
+    // tirador para arrastrar la direccion
+    // El tirador no pasa del final de la cuerda factible: si no, con regiones
+    // pequeñas se queda suelto fuera del dibujo del paso.
+    const topeMan = tPos > EPS ? tPos * Math.hypot(y[0], y[1]) : Infinity;
+    const sMan = Math.min(alcance(p, u), 2.6 * zoom, topeMan);
+    if (sMan > 0.2) {
+      capaDin.append(nodo("circle", {
+        cx: sx(p[0] + sMan * u[0]), cy: sy(p[1] + sMan * u[1]), r: 4,
+        fill: "var(--direccion)", "fill-opacity": .9,
+      }));
+    }
+  }
+
+  // punto actual
+  capaDin.append(nodo("circle", {
+    cx: sx(p[0]), cy: sy(p[1]), r: 6.5, fill: "var(--primario)",
+    stroke: "var(--superficie)", "stroke-width": 2,
+  }));
+  // la etiqueta se aparta perpendicularmente a y, para que el segmento no la tape
+  const dirPx = hayY ? [y[0], -y[1]] : [1, -1];
+  const nPx = Math.hypot(dirPx[0], dirPx[1]);
+  const perpPx = [-dirPx[1] / nPx, dirPx[0] / nPx];
+  const lado = perpPx[1] > 0 ? -1 : 1;
+  capaDin.append(nodo("text", {
+    x: sx(p[0]) + lado * perpPx[0] * 17,
+    y: sy(p[1]) + lado * perpPx[1] * 17 + 4,
+    "text-anchor": lado * perpPx[0] < 0 ? "end" : "start",
+    "font-size": 12.5, "font-weight": 600,
+    fill: "var(--primario)", "font-family": "var(--f-dato)",
+  }, `x${sup(d.k)}`));
+
+  if (estado.eligiendoX0) {
+    capaDin.append(nodo("text", {
+      x: MG.l + ANCHO / 2, y: MG.t + 16, "text-anchor": "middle", "font-size": 12.5,
+      fill: "var(--direccion)", "font-family": "var(--f-dato)", "font-weight": 600,
+    }, "Haz clic dentro del polígono para fijar x⁰"));
+  }
+}
+
+const SUPS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
+const sup = n => String(n).split("").map(c => SUPS[+c] ?? c).join("");
+
+/* ============================================================
+   Interacción con el gráfico
+   ============================================================ */
+function datosDeEvento(ev) {
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const l = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return [(l.x - MG.l) / ESC + X1MIN, (MG.t + ALTO - l.y) / ESC + X2MIN];
+}
+
+let arrastrando = false;
+svg.addEventListener("pointerdown", ev => {
+  const [a, b] = datosDeEvento(ev);
+  if (estado.eligiendoX0) {
+    if (dentroRegion(a, b)) reinicia(a, b);
+    return;
+  }
+  if (estado.hist.length && rangoIndep(estado.x)) return;   // procedimiento terminado
+  arrastrando = true;
+  svg.setPointerCapture(ev.pointerId);
+  fijaDireccion(a, b);
+});
+svg.addEventListener("pointermove", ev => {
+  if (!arrastrando) return;
+  const [a, b] = datosDeEvento(ev);
+  fijaDireccion(a, b);
+});
+svg.addEventListener("pointerup", ev => {
+  arrastrando = false;
+  if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
+});
+svg.addEventListener("pointercancel", () => { arrastrando = false; });
+
+function fijaDireccion(a, b) {
+  const adm = admisible(cerosDe(estado.x));
+  if (adm.dim === 0) return;
+  const v = proyecta([a - estado.x[0], b - estado.x[1]], adm);
+  if (Math.hypot(v[0], v[1]) < 0.08) return;
+  // se normaliza a módulo 2 para que los números sean manejables
+  const n = Math.hypot(v[0], v[1]);
+  estado.y = [redondea(2 * v[0] / n), redondea(2 * v[1] / n)];
+  estado.t = null;
+  pinta();
+}
+const redondea = v => Math.round(v * 1000) / 1000;
+
+/* ============================================================
+   Panel
+   ============================================================ */
+const $ = id => document.getElementById(id);
+
+function rangoIndep(x) {
+  const idx = x.map((v, i) => (esCero(v) ? -1 : i)).filter(i => i >= 0);
+  return idx.length > 0 && rango(idx.map(i => COLS[i])) === idx.length;
+}
+
+function chipsVector(destino, vals, resaltaCero) {
+  destino.textContent = "";
+  vals.forEach((v, i) => {
+    const d = document.createElement("div");
+    d.className = "comp" + (resaltaCero && esCero(v) ? " cero" : "") + (v < -1e-7 ? " neg" : "");
+    d.innerHTML = `<span class="et">${ET[i]}</span><span class="vl">${fmt(v)}</span>`;
+    destino.append(d);
+  });
+}
+
+/** Todo lo que se deduce del estado actual: una sola fuente para panel y dibujo. */
+function deriva() {
+  const x = estado.x;
+  const ceros = cerosDe(x);
+  const adm = admisible(ceros);
+  const indep = rangoIndep(x);
+  const y = adm.dim === 0 ? [0, 0] : proyecta(estado.y, adm);
+  const yF = yCompleto(y[0], y[1]);
+  const cy = yF.reduce((s, v, i) => s + C[i] * v, 0);
+  const hayY = Math.hypot(y[0], y[1]) > EPS;
+
+  // Test del cociente en los dos sentidos: hacia +y se anulan las componentes
+  // con y_i < 0; hacia -y, las de y_i > 0.
+  const cotas = yF.map((v, i) => {
+    if (v < -1e-9) return { i, v, sentido: 1, t: x[i] / -v };
+    if (v > 1e-9) return { i, v, sentido: -1, t: -x[i] / v };
+    return null;
+  }).filter(Boolean);
+  const cPos = cotas.filter(o => o.sentido > 0);
+  const cNeg = cotas.filter(o => o.sentido < 0);
+  const tPos = cPos.length ? Math.min(...cPos.map(o => o.t)) : 0;
+  const tNeg = cNeg.length ? Math.max(...cNeg.map(o => o.t)) : 0;
+
+  // Hasta dónde se deja llegar al punto: más allá de t⁺ o t⁻ ya no es factible,
+  // pero se permite salirse para verlo (el tramo de fuera se pinta en rojo).
+  const alcPos = hayY ? alcance([x[0], x[1]], [yF[0], yF[1]]) : 0;
+  const alcNeg = hayY ? alcance([x[0], x[1]], [-yF[0], -yF[1]]) : 0;
+  // El margen llega a 3·t⁺ (sin salirse del dibujo), pero si has elegido un paso
+  // mayor —pulsando una fila del test— se abre hasta él: el valor que pulsas es
+  // el que se usa, nunca uno recortado por detrás.
+  // Si por un lado no hay ninguna componente que se anule, la región es
+  // ilimitada en ese sentido: se deja llegar hasta el borde del dibujo.
+  const tSel = estado.t == null ? 0 : estado.t;
+  const topePos = cPos.length ? Math.min(Math.max(3 * tPos, tPos), alcPos) : alcPos;
+  const topeNeg = cNeg.length ? -Math.min(Math.max(-3 * tNeg, -tNeg), alcNeg) : -alcNeg;
+  const limPos = Math.max(topePos, Math.max(tSel, 0));
+  const limNeg = Math.min(topeNeg, Math.min(tSel, 0));
+
+  let t = estado.t == null ? tPos : estado.t;
+  t = hayY ? Math.max(limNeg, Math.min(limPos, t)) : 0;
+
+  const nuevo = x.map((v, i) => v + t * yF[i]).map(v => (esCero(v) ? 0 : v));
+  const negs = nuevo.map((v, i) => (v < -1e-7 ? i : -1)).filter(i => i >= 0);
+  const anulan = cotas.filter(o => Math.abs(o.t - t) < 1e-9).map(o => o.i);
+
+  return { x, ceros, adm, indep, y, yF, cy, hayY, cotas, cPos, cNeg,
+           tPos, tNeg, limPos, limNeg, t, nuevo, negs, anulan };
+}
+
+/* ============================================================
+   El problema: edición de coeficientes y textos derivados
+   ============================================================ */
+
+/** ¿Está esta restricción tal y como viene en el libro? De eso depende que su
+ *  explicación («materia prima…») siga siendo cierta. */
+function filaDelLibro(i) {
+  const r = P.R[i], o = PROB_LIBRO.R[i];
+  return r.b === o.b && r.a.every((v, j) => v === o.a[j]);
+}
+
+const IDS_COEF = ["c0", "c1", "a00", "a01", "b0", "a10", "a11", "b1", "a20", "a21", "b2"];
+const campoCoef = (id, v) =>
+  `<input type="number" step="any" inputmode="decimal" id="coef-${id}" value="${v}"`
+  + ` aria-label="coeficiente ${id}">`;
+
+function avisoCoef(texto) {
+  const d = $("aviso-coef");
+  d.innerHTML = texto
+    ? `<div class="veredicto aviso"><span class="icono">!</span><div>${texto}</div></div>`
+    : "";
+}
+
+/** Monta la rejilla de coeficientes con los valores vigentes. */
+function construyeEditor() {
+  const filas = [
+    `<tr><th>max z</th><td>${campoCoef("c0", P.c[0])}</td>`
+    + `<td>${campoCoef("c1", P.c[1])}</td><td class="rel"></td><td></td></tr>`,
+    ...P.R.map((r, i) =>
+      `<tr><th>R${i + 1}</th><td>${campoCoef(`a${i}0`, r.a[0])}</td>`
+      + `<td>${campoCoef(`a${i}1`, r.a[1])}</td><td class="rel">≤</td>`
+      + `<td>${campoCoef(`b${i}`, r.b)}</td></tr>`),
+  ];
+  $("editor-coef").innerHTML =
+    `<table class="coef-tabla"><thead><tr><th></th><th>x₁</th><th>x₂</th>`
+    + `<th></th><th>t. indep.</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
+  for (const id of IDS_COEF) {
+    const el = $(`coef-${id}`);
+    el.addEventListener("change", editaCoeficientes);
+    el.addEventListener("keydown", e => { if (e.key === "Enter") editaCoeficientes(); });
+  }
+}
+
+/** Lee la rejilla, valida y aplica. */
+function editaCoeficientes() {
+  const lee = id => parseFloat(String($(`coef-${id}`).value).replace(",", "."));
+  const nuevo = clonaProblema(P);
+  nuevo.c = [lee("c0"), lee("c1")];
+  nuevo.R = P.R.map((r, i) => Object.assign(clonaProblema(r), {
+    a: [lee(`a${i}0`), lee(`a${i}1`)], b: lee(`b${i}`),
+  }));
+  const todos = [...nuevo.c, ...nuevo.R.flatMap(r => [...r.a, r.b])];
+  if (todos.some(v => !Number.isFinite(v))) {
+    return avisoCoef("Hay algún hueco sin número: el problema se queda como estaba.");
+  }
+  const iNeg = nuevo.R.findIndex(r => r.b < 0);
+  if (iNeg >= 0) {
+    return avisoCoef(`El término independiente de R${iNeg + 1} es negativo. Con b < 0 el origen
+      deja de ser factible y la forma estándar ya no arranca con h = b ≥ 0. Pon b ≥ 0, o
+      multiplica la restricción por −1 y cámbiale el sentido antes de meterla.`);
+  }
+  avisoCoef("");
+  aplicaProblema(nuevo);
+}
+
+/** Vuelca el problema vigente en las dos tablas y en los textos que lo citan. */
+function pintaModelo() {
+  const libro = esDelLibro();
+  $("relato").textContent = libro ? PROB_LIBRO.relato : "";
+  $("relato").hidden = !libro;
+  $("leyenda-z").textContent = `z = ${expresion(P.c)}`;
+
+  $("tabla-modelo").innerHTML = [
+    `<tr><th>max</th><td class="expr">z = ${expresion(P.c)}</td>`
+    + `<td>${libro ? PROB_LIBRO.cNota : "Función objetivo"}</td></tr>`,
+    ...P.R.map((r, i) =>
+      `<tr><th>${i === 0 ? "s.a." : ""}</th>`
+      + `<td class="expr">${expresion(r.a)} ≤ ${num(r.b)}</td>`
+      + `<td>${filaDelLibro(i) ? PROB_LIBRO.R[i].nota : `Restricción R${i + 1}`}</td></tr>`),
+    `<tr><th></th><td class="expr">x₁, x₂ ≥ 0</td><td>No negatividad</td></tr>`,
+  ].join("");
+
+  $("tabla-estandar").innerHTML = [
+    `<tr><th>max</th><td class="expr">z = ${expresion(P.c)}</td>`
+    + `<td>Las holguras no entran en la función objetivo</td></tr>`,
+    ...P.R.map((r, i) =>
+      `<tr><th>R${i + 1}</th>`
+      + `<td class="expr">${expresion([...r.a, 1], [...VAR, ET[i + 2]])} = ${num(r.b)}</td>`
+      + `<td>${filaDelLibro(i) ? PROB_LIBRO.R[i].hNota
+                               : `${ET[i + 2]} = lo que le sobra a R${i + 1}`}</td></tr>`),
+    `<tr><th></th><td class="expr">${ET.join(", ")} ≥ 0</td><td>No negatividad</td></tr>`,
+  ].join("");
+
+  const hs = P.R.map((r, i) =>
+    `${ET[i + 2]} = ${expresion([-r.a[0], -r.a[1]], VAR, esCero(r.b) ? "" : num(r.b))}`);
+  $("parrafo-holguras").innerHTML = `En el plano (x₁, x₂) las holguras quedan determinadas:
+    ${hs.join(", ")}. Por eso cualquier punto del plano cumple Ax = b, y ser factible es estar
+    dentro del polígono.`;
+
+  // --- Paso 0: la formulación, al lado del gráfico ---
+  $("form-problema").textContent = [
+    `max   z = ${expresion(P.c)}`,
+    ...P.R.map((r, i) =>
+      `${i === 0 ? "s.a." : "    "}  R${i + 1}: ${expresion(r.a)} ≤ ${num(r.b)}`),
+    `      ${VAR.join(", ")} ≥ 0`,
+  ].join("\n");
+  $("form-estandar").textContent = [
+    ...P.R.map((r, i) =>
+      `R${i + 1}: ${expresion([...r.a, 1], [...VAR, ET[i + 2]])} = ${num(r.b)}`),
+    `    ${ET.join(", ")} ≥ 0`,
+  ].join("\n");
+
+  const dg = diagnostico();
+  const comoRayo = d => `(${num(d[0])}, ${num(d[1])})`;
+  $("pista-problema").textContent = dg.zIlimitada ? "sin óptimo finito"
+    : dg.regionIlimitada ? "región no acotada" : "región acotada";
+  $("diag-problema").innerHTML = dg.zIlimitada
+    ? `<div class="veredicto aviso"><span class="icono">∞</span><div>
+         <strong>Problema no acotado.</strong> Desde cualquier punto factible se puede caminar
+         indefinidamente en la dirección d = ${comoRayo(dg.rayo)}, porque d ≥ 0 y A·d ≤ 0, y además
+         c·d = ${num(dg.valor)} &gt; 0, así que z crece sin límite. No hay óptimo finito: los pasos
+         siguen siendo válidos y el teorema fundamental se cumple, pero el método no acabará en un
+         vértice óptimo porque no existe. En el paso 3 aparece como t⁺ = ∞.</div></div>`
+    : dg.regionIlimitada
+    ? `<div class="veredicto"><span class="icono">·</span><div>
+         <strong>Región no acotada, pero z no se escapa.</strong> Se puede caminar sin fin en la
+         dirección d = ${comoRayo(dg.rayo)}, pero ahí c·d = ${num(dg.valor)} ≤ 0, así que z no
+         mejora: el máximo se sigue alcanzando en un vértice.</div></div>`
+    : `<div class="veredicto fin"><span class="icono">✓</span><div>
+         <strong>Región acotada y no vacía.</strong> El máximo se alcanza en alguno de los
+         ${VERTICES.length} vértices del polígono, que son justo las soluciones factibles
+         linealmente independientes.</div></div>`;
+
+  $("texto-x0").textContent = libro
+    ? "La del libro es un punto interior del polígono: ninguna componente vale 0, así que las "
+      + "cinco columnas de A son linealmente dependientes."
+    : "De partida se toma el centro del polígono, que es interior: ninguna componente vale 0, "
+      + "así que las cinco columnas de A son linealmente dependientes.";
+  $("btn-x0-libro").textContent = libro ? "x⁰ del libro" : "x⁰ de partida";
+}
+
+/** El x⁰ con el que arranca cada problema. */
+function x0Inicial() {
+  if (esDelLibro()) return PROB_LIBRO.x0.slice();
+  const reg = poligonoFactible([X1MIN, X2MIN, X1MAX, X2MAX]);
+  if (reg.length < 3) return [0, 0];
+  const c = reg.reduce((a, q) => [a[0] + q[0], a[1] + q[1]], [0, 0]);
+  return [Math.max(c[0] / reg.length, 0), Math.max(c[1] / reg.length, 0)];
+}
+
+/** Rehace todo lo que depende de los coeficientes y vuelve a empezar. */
+function aplicaProblema(nuevo) {
+  P = clonaProblema(nuevo);
+  const libro = esDelLibro();
+  P.ejeX = libro ? PROB_LIBRO.ejeX : "x₁";
+  P.yLibro = libro ? clonaProblema(PROB_LIBRO.yLibro) : {};
+  P.ptos = libro ? clonaProblema(PROB_LIBRO.ptos) : {};
+
+  const ident = P.R.map((_, i) => P.R.map((__, j) => (i === j ? 1 : 0)));
+  COLS = [P.R.map(r => r.a[0]), P.R.map(r => r.a[1]), ...ident];
+  C = [P.c[0], P.c[1], ...P.R.map(() => 0)];
+  DIRFILA = [[1, 0], [0, 1], ...P.R.map(r => [-r.a[0], -r.a[1]])];
+  FRONTERA = [
+    "estás sobre el eje x₁ = 0",
+    "estás sobre el eje x₂ = 0",
+    ...P.R.map((r, i) => `estás sobre R${i + 1}: `
+      + (filaDelLibro(i) ? `${PROB_LIBRO.R[i].frontera}, ` : "")
+      + `${expresion(r.a)} = ${num(r.b)}`),
+  ];
+
+  // La ventana se ajusta al polígono, manteniendo la proporción del lienzo y la
+  // misma escala en los dos ejes.
+  const v = verticesReales();
+  VERTICES = v.pts;
+  const maxX = Math.max(0, ...v.pts.map(q => q[0]), v.ilimitado ? 12 : 0);
+  const maxY = Math.max(0, ...v.pts.map(q => q[1]), v.ilimitado ? 10 : 0);
+  RANGO_X = Math.max(0.9 + 1.12 * maxX, (0.9 + 1.12 * maxY) / ASPECTO, 4);
+  RANGO_Y = RANGO_X * ASPECTO;
+
+  aplicaZoom(1);
+  sincronizaZoom();
+  dibujaFondo();
+  construyeEditor();
+  pintaModelo();
+  const q = x0Inicial();
+  reinicia(q[0], q[1]);
+}
+
+/** Sincroniza el control de escala con el zoom vigente. */
+function sincronizaZoom() {
+  $("rango-zoom").value = Math.round(zoom * 100);
+  $("val-zoom").textContent = `x₁ hasta ${Math.round(X1MAX)}`;
+}
+
+/** Aleja la vista lo justo para que x + t·y entre en el dibujo. */
+function encuadra(t) {
+  const yF = yCompleto(estado.y[0], estado.y[1]);
+  const px = estado.x[0] + t * yF[0], py = estado.x[1] + t * yF[1];
+  const k = Math.max((px - X1MIN) / RANGO_X, (py - X2MIN) / RANGO_Y) * 1.06;
+  if (k > zoom + 1e-9) {
+    aplicaZoom(Math.min(k, ZOOM_MAX));
+    sincronizaZoom();
+    dibujaFondo();
+  }
+}
+
+function pinta() {
+  const { x, ceros, adm, indep, y, yF, cy, hayY, cPos, cNeg,
+          tPos, tNeg, limPos, limNeg, t, nuevo, negs, anulan } = deriva();
+  estado.y = y;
+
+  /* ---------- Paso 1 ---------- */
+  $("et-xk").textContent = "x" + sup(estado.k);
+  chipsVector($("vec-x"), x, true);
+  $("calc-z").textContent =
+    `z${sup(estado.k)} = c·x${sup(estado.k)} = ${combinacion(P.c, [x[0], x[1]], fmt)}`
+    + ` = ${fmt(zDe(x))}`;
+
+  const pos = posicionDe(x);
+  $("pista-estado").textContent =
+    pos === "interior" ? "punto interior" : pos === "arista" ? "sobre una arista" : "en un vértice";
+
+  const nNo = 5 - ceros.length;
+  const detalle = ceros.length
+    ? ceros.map(i => `<strong>${ET[i]} = 0</strong> → ${FRONTERA[i]}`).join("<br>")
+    : "Ninguna componente se anula, así que las cinco columnas de A entran en el análisis.";
+  $("veredicto-dep").innerHTML = indep
+    ? `<div class="veredicto fin"><span class="icono">✓</span><div>
+         <strong>Sí: solución linealmente independiente y factible.</strong><br>
+         Las ${nNo} columnas de las componentes no nulas son independientes (rango ${nNo}),
+         y el punto es un vértice del polígono. El procedimiento termina aquí.<br>${detalle}
+       </div></div>`
+    : `<div class="veredicto"><span class="icono">≠</span><div>
+         <strong>No: es linealmente dependiente.</strong><br>
+         Hay ${nNo} componentes no nulas y sus columnas viven en ℝ³, con rango
+         ${rango(x.map((v, i) => (esCero(v) ? null : COLS[i])).filter(Boolean))}: como
+         ${nNo} &gt; 3 no pueden ser independientes. Existe, por tanto, un y ≠ 0 con Ay = 0.<br>${detalle}
+       </div></div>`;
+
+  /* ---------- Paso 2 ---------- */
+  const tY = $("tarjeta-y");
+  tY.classList.toggle("inactiva", indep);
+  $("pista-y").textContent = adm.dim === 2 ? "2 grados de libertad"
+    : adm.dim === 1 ? "1 grado de libertad" : "sin grados de libertad";
+
+  $("texto-admisible").innerHTML = indep
+    ? "No hace falta: ya estás en una solución linealmente independiente."
+    : adm.dim === 2
+      ? "Como ninguna componente vale 0, puedes moverte en cualquier dirección del plano. "
+        + "<strong>Arrastra sobre el gráfico</strong> o escribe y₁ e y₂."
+      : `Como ${ceros.map(i => ET[i] + " = 0").join(" y ")}, la condición «y<sub>i</sub> = 0 si `
+        + `x<sub>i</sub> = 0» obliga a que ${ceros.map(i => "y" + "₁₂₃₄₅"[i] + " = 0").join(" y ")}. `
+        + `Solo queda moverse a lo largo de la frontera activa: la dirección está fijada salvo el `
+        + `múltiplo λ que elijas.`;
+
+  const ctr = $("controles-y");
+  ctr.textContent = "";
+  if (!indep && adm.dim === 2) {
+    ctr.append(campoNum("y₁", y[0], v => { estado.y[0] = v; estado.t = null; pinta(); }, "campo-y1"));
+    ctr.append(campoNum("y₂", y[1], v => { estado.y[1] = v; estado.t = null; pinta(); }, "campo-y2"));
+  } else if (!indep && adm.dim === 1) {
+    const d = adm.base[0];
+    const lam = (y[0] * d[0] + y[1] * d[1]) / (d[0] * d[0] + d[1] * d[1]);
+    ctr.append(campoNum("λ", redondea(lam), v => {
+      estado.y = [v * d[0], v * d[1]]; estado.t = null; pinta();
+    }, "campo-lambda"));
+    const info = document.createElement("div");
+    info.className = "nota";
+    info.innerHTML = `dirección admisible d = (${num(d[0])}, ${num(d[1])}) · y = λ·d`;
+    ctr.append(info);
+  }
+
+  const yLibro = P.yLibro[estado.k];
+  const ptoLibro = P.ptos[estado.k];
+  const puedeLibro = !indep && !!yLibro && !!ptoLibro
+    && Math.hypot(x[0] - ptoLibro[0], x[1] - ptoLibro[1]) < 1e-3;
+  $("btn-y-libro").disabled = !puedeLibro;
+  $("btn-y-libro").title = puedeLibro
+    ? `y = (${yLibro[0]}, ${yLibro[1]}, …) como en los apuntes`
+    : "Disponible siguiendo el recorrido del libro desde x⁰";
+  $("btn-y-signo").disabled = indep || !hayY;
+
+  chipsVector($("vec-y"), yF, false);
+  $("calc-cy").textContent =
+    `c·y = ${combinacion(P.c, [yF[0], yF[1]], num)} = ${num(cy)}`;
+  $("calc-cy").className = "formula " + (cy < -EPS ? "alerta" : "verde");
+
+  let vY = "";
+  if (!indep && !hayY) {
+    vY = `<div class="veredicto aviso"><span class="icono">!</span><div>
+            Con y = 0 no te mueves. Elige una dirección.</div></div>`;
+  } else if (!indep && cy < -EPS) {
+    vY = `<div class="veredicto aviso"><span class="icono">!</span><div>
+            <strong>c·y = ${num(cy)} &lt; 0:</strong> avanzar en esta dirección empeoraría z.
+            El teorema exige c·y ≥ 0, y basta con cambiar el signo de y (si Ay = 0, también
+            A(−y) = 0).</div></div>`;
+  } else if (!indep && Math.abs(cy) < 1e-7) {
+    vY = `<div class="veredicto"><span class="icono">=</span><div>
+            <strong>c·y = 0:</strong> dirección válida; z no cambiará. El teorema solo pide
+            una solución «no peor».</div></div>`;
+  } else if (!indep) {
+    vY = `<div class="veredicto fin"><span class="icono">✓</span><div>
+            <strong>c·y = ${num(cy)} &gt; 0:</strong> al avanzar, z mejora en t·c·y.</div></div>`;
+  }
+  $("veredicto-y").innerHTML = vY;
+
+  /* ---------- Paso 3 ---------- */
+  const tT = $("tarjeta-t");
+  const pasoTActivo = !indep && hayY;
+  tT.classList.toggle("inactiva", !pasoTActivo);
+  const rotPos = cPos.length ? fmt(tPos) : "∞";
+  const rotNeg = cNeg.length ? "−∞" : fmt(tNeg);
+  $("pista-t").textContent = pasoTActivo
+    ? `t entre ${cNeg.length ? fmt(tNeg) : rotNeg} y ${rotPos}`
+    : indep ? "procedimiento terminado" : "elige antes una dirección";
+
+  const fc = $("filas-cociente");
+  fc.textContent = "";
+  const cotas = [...cPos, ...cNeg];
+  if (!cotas.length) {
+    const aviso = document.createElement("div");
+    aviso.className = "nota";
+    aviso.textContent = hayY
+      ? "Ninguna componente se anula en esta dirección."
+      : "Elige una dirección para ver el test.";
+    fc.append(aviso);
+  }
+  let ladoPrevio = null;
+  for (const o of cotas) {
+    if (o.sentido !== ladoPrevio) {
+      ladoPrevio = o.sentido;
+      const r = document.createElement("div");
+      r.className = "rotulo-lado";
+      r.textContent = o.sentido > 0 ? "Avanzando, t > 0" : "Retrocediendo, t < 0";
+      fc.append(r);
+    }
+    const esLimite = Math.abs(o.t - (o.sentido > 0 ? tPos : tNeg)) < 1e-9;
+    const q = cociente(o.sentido > 0 ? x[o.i] : -x[o.i], o.sentido > 0 ? -o.v : o.v, o.t);
+    const esElegida = Math.abs(o.t - t) < 1e-9;
+    const f = document.createElement("div");
+    f.className = "fila pulsable" + (esLimite ? " marcada" : "") + (esElegida ? " elegida" : "");
+    f.innerHTML = `<span class="k">${ET[o.i]} se anula en t = ${q.txt}`
+      + `${esLimite ? (o.sentido > 0 ? " · límite t⁺" : " · límite t⁻") : ""}</span>`
+      + `<span class="v">${q.exacto ? "" : "≈ "}${fmt(o.t)}</span>`;
+    f.tabIndex = 0;
+    f.setAttribute("role", "button");
+    f.title = `Llevar el paso a t = ${fmt(o.t)}, donde se anula ${ET[o.i]}`;
+    const tomar = () => { estado.t = o.t; encuadra(o.t); pinta(); };
+    f.addEventListener("click", tomar);
+    f.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tomar(); }
+    });
+    fc.append(f);
+  }
+  const quienPos = cPos.filter(o => Math.abs(o.t - tPos) < 1e-9).map(o => ET[o.i]).join(" y ");
+  const quienNeg = cNeg.filter(o => Math.abs(o.t - tNeg) < 1e-9).map(o => ET[o.i]).join(" y ");
+  $("calc-t").textContent = pasoTActivo
+    ? `t⁺ = ${cPos.length ? `${fmt(tPos)}  (se anula ${quienPos})` : "∞  (región ilimitada)"}`
+      + `      t⁻ = ${cNeg.length ? `${fmt(tNeg)}  (se anula ${quienNeg})` : "−∞  (región ilimitada)"}`
+    : "t = —";
+
+  const recorrido = limPos - limNeg;
+  const rt = $("rango-t");
+  rt.value = recorrido > EPS ? Math.round(1000 * (t - limNeg) / recorrido) : 500;
+  rt.disabled = !pasoTActivo;
+  rt.classList.toggle("fuera", negs.length > 0);
+  $("val-t").textContent = pasoTActivo ? fmt(t) : "—";
+  $("val-znuevo").textContent = pasoTActivo
+    ? `${fmt(zDe(x))} + (${num(t)})·(${num(cy)}) = ${fmt(zDe(nuevo))}` : "—";
+  chipsVector($("vec-nuevo"), nuevo, true);
+
+  let vT = "";
+  if (!pasoTActivo) {
+    vT = "";
+  } else if (negs.length) {
+    vT = `<div class="veredicto aviso"><span class="icono">!</span><div>
+            <strong>Fuera de la región de factibilidad.</strong> Con t = ${fmt(t)} quedan negativas
+            ${negs.map(i => `${ET[i]} = ${fmt(nuevo[i])}`).join(", ")}, así que x + t·y cumple
+            Ax = b pero no x ≥ 0. En el gráfico, el tramo que se sale va en rojo: por eso el paso
+            se detiene en el primer cociente.</div></div>`;
+  } else if (!cPos.length && cy > EPS && t > EPS) {
+    vT = `<div class="veredicto aviso"><span class="icono">∞</span><div>
+            <strong>Por aquí el problema no está acotado.</strong> Avanzando en el sentido de y no
+            se anula ninguna componente (y ≥ 0 y A·y ≤ 0), y c·y = ${num(cy)} &gt; 0: puedes crecer
+            cuanto quieras y z crece contigo. El test del cociente no tiene mínimo, así que este
+            paso no termina en un vértice; el deslizador solo llega al borde del dibujo.</div></div>`;
+  } else if (anulan.length) {
+    vT = `<div class="veredicto fin"><span class="icono">✓</span><div>
+            Con t = ${fmt(t)} se anula ${anulan.map(i => ET[i]).join(" y ")}, y el número de
+            componentes no nulas baja a ${nuevo.filter(v => !esCero(v)).length}.</div></div>`;
+  } else if (Math.abs(t) > EPS) {
+    vT = `<div class="veredicto"><span class="icono">·</span><div>
+            Con t = ${fmt(t)} no se anula ninguna componente: x + t·y seguiría siendo linealmente
+            dependiente. El teorema agota el paso hasta el primer cociente.</div></div>`;
+  }
+  const dz = zDe(nuevo) - zDe(x);
+  if (pasoTActivo && !negs.length && dz < -1e-7) {
+    vT += `<div class="veredicto aviso" style="margin-top:.45rem"><span class="icono">↓</span><div>
+             z empeora en ${fmt(-dz)}. El teorema pide c·y ≥ 0 con t > 0: para mejorar, cambia el
+             signo de y o toma el paso al otro lado.</div></div>`;
+  }
+  $("veredicto-t").innerHTML = vT;
+
+  $("btn-avanzar").disabled = !pasoTActivo || Math.abs(t) <= EPS || negs.length > 0;
+  $("btn-tpos").disabled = !pasoTActivo || tPos <= EPS;
+  $("btn-tneg").disabled = !pasoTActivo || tNeg >= -EPS;
+  $("btn-tcero").disabled = !pasoTActivo;
+  $("btn-avanzar").textContent = "Avanzar a x" + sup(estado.k + 1);
+
+  /* ---------- Historial ---------- */
+  const tb = $("cuerpo-historial");
+  tb.textContent = "";
+  [...estado.hist.map(h => h.x), x].forEach((xs, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>x${sup(i)}</td>` + xs.map(v => `<td>${fmt(v)}</td>`).join("")
+      + `<td>${fmt(zDe(xs))}</td><td style="text-align:left">${posicionDe(xs)}</td>`;
+    tb.append(tr);
+  });
+
+  $("btn-x0-elegir").textContent = estado.eligiendoX0
+    ? "Haz clic en el gráfico…" : "Elegir x⁰ en el gráfico";
+  svg.classList.toggle("modo-x0", estado.eligiendoX0);
+
+  dibujaDinamico({ x, y: yF, t, tPos, tNeg, adm, hist: estado.hist,
+                   k: estado.k, fuera: negs.length > 0 });
+}
+
+function campoNum(etiqueta, valor, alCambiar, id) {
+  const w = document.createElement("div");
+  w.className = "campo";
+  w.innerHTML = `<label for="${id}">${etiqueta}</label>`;
+  const inp = document.createElement("input");
+  inp.type = "number"; inp.step = "1"; inp.id = id; inp.value = valor;
+  inp.addEventListener("change", () => {
+    const v = parseFloat(inp.value);
+    alCambiar(Number.isFinite(v) ? v : 0);
+  });
+  w.append(inp);
+  return w;
+}
+
+/* ============================================================
+   Botones
+   ============================================================ */
+$("rango-t").addEventListener("input", e => {
+  const d = deriva();
+  const recorrido = d.limPos - d.limNeg;
+  estado.t = recorrido > EPS ? d.limNeg + (+e.target.value / 1000) * recorrido : 0;
+  pinta();
+});
+$("btn-tpos").addEventListener("click", () => { estado.t = deriva().tPos; pinta(); });
+$("btn-tneg").addEventListener("click", () => { estado.t = deriva().tNeg; pinta(); });
+$("btn-tcero").addEventListener("click", () => { estado.t = 0; pinta(); });
+$("btn-y-signo").addEventListener("click", () => {
+  estado.y = [-estado.y[0], -estado.y[1]];
+  estado.t = null;
+  pinta();
+});
+$("btn-y-libro").addEventListener("click", () => {
+  const yl = P.yLibro[estado.k];
+  if (yl) { estado.y = yl.slice(); estado.t = null; pinta(); }
+});
+$("btn-avanzar").addEventListener("click", () => {
+  const d = deriva();
+  if (d.negs.length || Math.abs(d.t) <= EPS) return;
+  estado.hist.push({ x: d.x.slice(), y: d.y.slice(), t: d.t, z: zDe(d.x) });
+  estado.x = d.nuevo;
+  estado.k += 1;
+  estado.t = null;
+  const adm = admisible(cerosDe(d.nuevo));
+  estado.y = adm.dim === 0 ? [0, 0] : proyecta(estado.y, adm);
+  if (Math.hypot(...estado.y) < EPS && adm.dim >= 1) {
+    estado.y = adm.dim === 1 ? adm.base[0].slice() : [1, 1];
+  }
+  pinta();
+});
+$("sel-dec").addEventListener("change", e => { DEC = +e.target.value; pintaModelo(); pinta(); });
+
+/* La presentación arranca plegada en pantallas estrechas, y recuerda la última
+   decisión de quien lee (si el navegador deja guardarla). */
+(function pliegueIntro() {
+  const d = $("intro");
+  const estrecha = typeof window.matchMedia === "function"
+    && window.matchMedia("(max-width: 980px)").matches;
+  let guardado = null;
+  try { guardado = localStorage.getItem("intro-abierta"); } catch (e) { /* sin permiso */ }
+  d.open = guardado === null ? !estrecha : guardado === "1";
+  d.addEventListener("toggle", () => {
+    try { localStorage.setItem("intro-abierta", d.open ? "1" : "0"); } catch (e) { /* sin permiso */ }
+  });
+})();
+$("rango-zoom").addEventListener("input", e => {
+  aplicaZoom(+e.target.value / 100);
+  sincronizaZoom();
+  dibujaFondo();
+  pinta();
+});
+$("btn-x0-libro").addEventListener("click", () => {
+  const q = x0Inicial();
+  reinicia(q[0], q[1]);
+});
+$("btn-prob-libro").addEventListener("click", () => {
+  avisoCoef("");
+  aplicaProblema(PROB_LIBRO);
+});
+$("btn-reiniciar").addEventListener("click", () => {
+  const h0 = estado.hist.length ? estado.hist[0].x : estado.x;
+  aplicaZoom(1);
+  sincronizaZoom();
+  dibujaFondo();
+  reinicia(h0[0], h0[1]);
+});
+$("btn-x0-elegir").addEventListener("click", () => {
+  estado.eligiendoX0 = !estado.eligiendoX0;
+  pinta();
+});
+
+aplicaProblema(PROB_LIBRO);
+</script>
+</body>
+</html>

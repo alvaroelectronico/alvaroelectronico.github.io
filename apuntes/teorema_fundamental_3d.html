@@ -1,0 +1,2181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Teorema Fundamental en 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout: banco de trabajo en dos columnas — poliedro a la izquierda (pegajoso),
+   cálculos a la derecha; una sola columna por debajo de 980px. */
+:root {
+  /* Marca ETSII: azul oscuro #00549F, azul claro #00A9E0, verde #00A598; UPM #236DAC */
+  --etsii-azul-osc: #00549F;
+  --etsii-azul-clar: #00A9E0;
+  --etsii-verde: #00A598;
+  --upm-azul: #236DAC;
+
+  /* Semánticos (tema claro) */
+  --bg: #F4F7FB;
+  --superficie: #FFFFFF;
+  --superficie-2: #EDF2F9;
+  --fg: #0D1B2C;
+  --suave: #56687E;
+  --linea: #D3DEEB;
+  --primario: #00549F;        /* estructura, punto actual */
+  --sobre-primario: #FFFFFF;  /* texto sobre el azul oscuro */
+  --primario-tenue: #E3EEF8;
+  --direccion: #0089B8;       /* vector y */
+  --objetivo: #00806F;        /* función objetivo z */
+  --restriccion: #236DAC;     /* caras de las restricciones */
+  --region: rgba(0, 169, 224, 0.13);
+  --alerta: #B23A22;
+  --alerta-tenue: #FBEAE5;
+  --sombra: 0 1px 2px rgba(13, 27, 44, .06), 0 8px 24px -12px rgba(13, 27, 44, .18);
+
+  --f-titulo: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-texto: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-dato: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1420;
+    --superficie: #111E2C;
+    --superficie-2: #16273A;
+    --fg: #E7EFF8;
+    --suave: #93A6BC;
+    --linea: #24384F;
+    --primario: #4FA3E8;
+    --sobre-primario: #06121D;
+    --primario-tenue: #16293D;
+    --direccion: #37C3EC;
+    --objetivo: #2DCBBB;
+    --restriccion: #6AA7DD;
+    --region: rgba(0, 169, 224, 0.17);
+    --alerta: #FF9377;
+    --alerta-tenue: #35201B;
+    --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1420;
+  --superficie: #111E2C;
+  --superficie-2: #16273A;
+  --fg: #E7EFF8;
+  --suave: #93A6BC;
+  --linea: #24384F;
+  --primario: #4FA3E8;
+  --sobre-primario: #06121D;
+  --primario-tenue: #16293D;
+  --direccion: #37C3EC;
+  --objetivo: #2DCBBB;
+  --restriccion: #6AA7DD;
+  --region: rgba(0, 169, 224, 0.17);
+  --alerta: #FF9377;
+  --alerta-tenue: #35201B;
+  --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px -12px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--f-texto);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+.envoltorio {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 2.5rem;
+}
+
+/* ---------- Cabecera ---------- */
+.cabecera { padding-block: 2rem 1.25rem; border-bottom: 1px solid var(--linea); }
+.sello {
+  font-family: var(--f-dato); font-size: .7rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--primario); font-weight: 600;
+}
+h1 {
+  font-family: var(--f-titulo); font-weight: 600;
+  font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.15;
+  margin: .3rem 0 .5rem; text-wrap: balance; letter-spacing: -.01em;
+}
+.intro summary {
+  cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--primario);
+  padding: .25rem 0; list-style-position: outside;
+}
+.intro summary::marker { color: var(--primario); }
+.intro summary .cerrar, .intro[open] summary .abrir { display: none; }
+.intro[open] summary .cerrar { display: inline; }
+.entradilla {
+  margin: .35rem 0 .1rem; color: var(--suave);
+  columns: 2 23rem; column-gap: 2.2rem;      /* una sola columna si no caben dos */
+}
+.entradilla strong { color: var(--fg); font-weight: 500; }
+
+/* ---------- Rejilla principal ---------- */
+.lienzo {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 1.5rem; align-items: start; margin-top: 1.5rem;
+}
+@media (max-width: 980px) { .lienzo { grid-template-columns: minmax(0, 1fr); } }
+
+/* Cada columna se desplaza por su cuenta y con su propia barra: así el poliedro
+   se queda quieto mientras subes o bajas hasta el paso con el que trabajas. */
+.columna-grafico, .columna-panel {
+  position: sticky; top: max(12px, env(safe-area-inset-top, 0px));
+  max-height: calc(100vh - max(12px, env(safe-area-inset-top, 0px)) - 1.5rem);
+  overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  padding: 2px 8px 2px 2px;                  /* sitio para la sombra y la barra */
+  scrollbar-width: auto;          /* barra clásica, siempre visible al desbordar */
+  scrollbar-color: var(--primario) var(--superficie-2);
+}
+.columna-grafico::-webkit-scrollbar,
+.columna-panel::-webkit-scrollbar { width: 11px; }
+.columna-grafico::-webkit-scrollbar-track,
+.columna-panel::-webkit-scrollbar-track { background: var(--superficie-2); border-radius: 99px; }
+.columna-grafico::-webkit-scrollbar-thumb,
+.columna-panel::-webkit-scrollbar-thumb {
+  background: var(--primario); border-radius: 99px;
+  border: 2px solid var(--superficie-2); background-clip: padding-box;
+}
+.columna-grafico::-webkit-scrollbar-thumb:hover,
+.columna-panel::-webkit-scrollbar-thumb:hover { background: var(--direccion); background-clip: padding-box; }
+@media (max-width: 980px) {
+  .columna-grafico, .columna-panel {
+    position: static; max-height: none; overflow: visible; padding: 0;
+  }
+}
+
+.tarjeta {
+  background: var(--superficie); border: 1px solid var(--linea);
+  border-radius: 10px; box-shadow: var(--sombra);
+}
+.tarjeta + .tarjeta { margin-top: 1rem; }
+.tarjeta-cuerpo { padding: 1.1rem 1.15rem 1.25rem; }
+
+/* ---------- Figura ---------- */
+.marco-grafico { padding: .5rem .5rem .25rem; }
+svg.grafico {
+  display: block; width: 100%; height: auto; max-width: 100%;
+  touch-action: none; cursor: grab;
+}
+svg.grafico.girando { cursor: grabbing; }
+svg.grafico .vertice { cursor: pointer; }
+.leyenda {
+  display: flex; flex-wrap: wrap; gap: .35rem .9rem;
+  padding: .35rem .65rem .7rem; font-size: .78rem; color: var(--suave);
+}
+.leyenda span { display: inline-flex; align-items: center; gap: .35rem; }
+.muestra { width: 15px; height: 3px; border-radius: 2px; flex: none; }
+.muestra.punto { width: 9px; height: 9px; border-radius: 50%; }
+.muestra.cara {
+  width: 13px; height: 11px; border-radius: 2px;
+  background: color-mix(in srgb, var(--etsii-azul-clar) 30%, transparent);
+  border: 1px solid var(--restriccion);
+}
+
+/* ---------- Mandos de la cámara ---------- */
+.camara { padding: .1rem .65rem .25rem; }
+.escala {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .12rem 0; font-size: .78rem; color: var(--suave);
+}
+.escala label { white-space: nowrap; font-weight: 500; min-width: 5.6rem; }
+.escala input[type="range"] { flex: 1; min-width: 70px; }
+.escala .valor {
+  font-family: var(--f-dato); white-space: nowrap; min-width: 4.6rem; text-align: right;
+}
+.vistas {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .4rem;
+  padding: .45rem .65rem .8rem;
+}
+.vistas button { padding: .25rem .55rem; font-size: .78rem; }
+.vistas .etiqueta {
+  font-size: .78rem; color: var(--suave); font-weight: 500; margin-right: .1rem;
+}
+.opcion {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-size: .78rem; color: var(--suave); margin-left: auto; white-space: nowrap;
+}
+.opcion input { accent-color: var(--direccion); }
+
+/* ---------- Pasos ---------- */
+.paso-cab {
+  display: flex; align-items: baseline; gap: .55rem;
+  padding: .7rem 1.15rem; border-bottom: 1px solid var(--linea);
+  background: var(--superficie-2); border-radius: 10px 10px 0 0;
+}
+.paso-num {
+  font-family: var(--f-dato); font-size: .72rem; font-weight: 600;
+  color: var(--primario); letter-spacing: .08em;
+}
+.paso-tit { font-weight: 600; font-size: .96rem; margin: 0; }
+.paso-pista { margin-left: auto; font-size: .78rem; color: var(--suave); }
+.tarjeta.inactiva { opacity: .5; }
+.tarjeta.inactiva .tarjeta-cuerpo { pointer-events: none; }
+
+h3.sub {
+  font-size: .74rem; text-transform: uppercase; letter-spacing: .09em;
+  color: var(--suave); font-weight: 600; margin: 1.1rem 0 .45rem;
+}
+h3.sub:first-child { margin-top: 0; }
+p { margin: .5rem 0; }
+.nota { font-size: .85rem; color: var(--suave); }
+
+/* ---------- Vectores y datos ---------- */
+.vector { display: flex; flex-wrap: wrap; gap: .3rem; font-family: var(--f-dato); }
+.comp {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  min-width: 62px; padding: .3rem .4rem; border-radius: 6px;
+  background: var(--superficie-2); border: 1px solid transparent;
+  font-variant-numeric: tabular-nums;
+}
+.comp .et { font-size: .68rem; color: var(--suave); }
+.comp .vl { font-size: .9rem; font-weight: 500; }
+.comp.cero { background: var(--primario-tenue); border-color: var(--primario); }
+.comp.cero .et, .comp.cero .vl { color: var(--primario); }
+.comp.neg .vl { color: var(--alerta); }
+
+.filas { display: grid; gap: .3rem; margin: .5rem 0; }
+.fila {
+  display: flex; justify-content: space-between; gap: 1rem;
+  font-size: .88rem; padding: .3rem .5rem; border-radius: 5px;
+  background: var(--superficie-2);
+}
+.fila .k { color: var(--suave); }
+.fila .v { font-family: var(--f-dato); font-variant-numeric: tabular-nums; }
+.fila.marcada { background: var(--primario-tenue); }
+.fila.marcada .k, .fila.marcada .v { color: var(--primario); font-weight: 500; }
+.fila.pulsable { cursor: pointer; transition: background-color .12s, box-shadow .12s; }
+.fila.pulsable:hover { background: var(--primario-tenue); }
+.fila.pulsable:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
+.fila.elegida { box-shadow: inset 0 0 0 1.6px var(--primario); }
+.fila.elegida .k::after { content: " ← paso actual"; color: var(--primario); font-weight: 500; }
+.rotulo-lado {
+  font-size: .76rem; font-weight: 600; letter-spacing: .01em;
+  color: var(--suave); margin: .4rem 0 -.05rem;
+}
+.rotulo-lado:first-child { margin-top: 0; }
+
+.formula {
+  font-family: var(--f-dato); font-size: .86rem; background: var(--superficie-2);
+  border-left: 3px solid var(--primario); border-radius: 0 6px 6px 0;
+  padding: .55rem .7rem; margin: .55rem 0; overflow-x: auto;
+  font-variant-numeric: tabular-nums; white-space: pre-wrap;
+}
+.formula.verde { border-left-color: var(--objetivo); }
+.formula.alerta { border-left-color: var(--alerta); background: var(--alerta-tenue); }
+
+.veredicto {
+  display: flex; gap: .55rem; align-items: flex-start;
+  padding: .6rem .7rem; border-radius: 7px; font-size: .88rem;
+  background: var(--primario-tenue); border: 1px solid var(--primario);
+}
+.veredicto.fin { background: color-mix(in srgb, var(--objetivo) 12%, transparent); border-color: var(--objetivo); }
+.veredicto.aviso { background: var(--alerta-tenue); border-color: var(--alerta); }
+.veredicto .icono { font-family: var(--f-dato); font-weight: 600; flex: none; }
+
+/* ---------- Controles ---------- */
+.controles { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; }
+.campo { display: flex; flex-direction: column; gap: .2rem; }
+.campo label { font-size: .72rem; color: var(--suave); font-weight: 500; }
+input[type="number"] {
+  width: 90px; padding: .35rem .45rem; font-family: var(--f-dato); font-size: .9rem;
+  border: 1px solid var(--linea); border-radius: 6px;
+  background: var(--superficie); color: var(--fg);
+}
+input[type="range"] { width: 100%; accent-color: var(--direccion); }
+input[type="range"].fuera { accent-color: var(--alerta); }
+select {
+  padding: .35rem .45rem; font-family: var(--f-dato); font-size: .9rem;
+  border: 1px solid var(--linea); border-radius: 6px;
+  background: var(--superficie); color: var(--fg);
+}
+button {
+  font: inherit; font-size: .85rem; font-weight: 500; cursor: pointer;
+  padding: .4rem .75rem; border-radius: 6px;
+  border: 1px solid var(--linea); background: var(--superficie); color: var(--fg);
+}
+button:hover:not(:disabled) { border-color: var(--primario); color: var(--primario); }
+button.principal {
+  background: var(--primario); border-color: var(--primario); color: var(--sobre-primario);
+}
+button.principal:hover:not(:disabled) {
+  filter: brightness(1.08); color: var(--sobre-primario); border-color: var(--primario);
+}
+button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, svg.grafico:focus-visible {
+  outline: 2px solid var(--direccion); outline-offset: 2px;
+}
+.fila-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+
+/* ---------- Tablas ---------- */
+table.historial { width: 100%; border-collapse: collapse; font-size: .85rem; }
+table.historial th, table.historial td {
+  text-align: right; padding: .35rem .4rem; border-bottom: 1px solid var(--linea);
+  font-variant-numeric: tabular-nums;
+}
+table.historial th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); font-weight: 600; }
+table.historial td:first-child, table.historial th:first-child { text-align: left; font-family: var(--f-dato); }
+table.historial td { font-family: var(--f-dato); }
+table.historial tr.pulsable { cursor: pointer; }
+table.historial tr.pulsable:hover td { background: var(--primario-tenue); color: var(--primario); }
+.tabla-scroll { overflow-x: auto; }
+
+/* ---------- Modelo ---------- */
+details.modelo { margin-top: 1rem; }
+details.modelo summary {
+  cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--primario);
+  padding: .3rem 0; list-style-position: outside;
+}
+.modelo-cuerpo { font-size: .88rem; color: var(--suave); }
+.modelo-cuerpo .formula { color: var(--fg); }
+table.modelo-tabla { width: 100%; border-collapse: collapse; margin: .4rem 0 .9rem; }
+table.modelo-tabla th, table.modelo-tabla td {
+  padding: .4rem .55rem; border-bottom: 1px solid var(--linea);
+  vertical-align: baseline; text-align: left;
+}
+table.modelo-tabla tr:last-child th, table.modelo-tabla tr:last-child td { border-bottom: none; }
+table.modelo-tabla th {
+  width: 3.1rem; font-family: var(--f-dato); font-size: .8rem; font-weight: 600;
+  color: var(--primario); white-space: nowrap;
+}
+table.modelo-tabla td.expr {
+  font-family: var(--f-dato); color: var(--fg); white-space: nowrap;
+  font-variant-numeric: tabular-nums; padding-right: 1rem;
+}
+table.modelo-tabla td:last-child { font-size: .84rem; }
+
+#editor-coef { overflow-x: auto; }
+table.coef-tabla { border-collapse: collapse; margin: .2rem 0 .5rem; }
+table.coef-tabla th, table.coef-tabla td { padding: .15rem .3rem; text-align: center; }
+table.coef-tabla thead th {
+  font-family: var(--f-dato); font-size: .76rem; font-weight: 600; color: var(--suave);
+}
+table.coef-tabla tbody th {
+  font-family: var(--f-dato); font-size: .8rem; font-weight: 600;
+  color: var(--primario); text-align: right; padding-right: .45rem; white-space: nowrap;
+}
+table.coef-tabla input {
+  width: 4.2rem; padding: .25rem .35rem; text-align: right;
+  font-family: var(--f-dato); font-size: .85rem;
+  color: var(--fg); background: var(--superficie);
+  border: 1px solid var(--linea); border-radius: 5px;
+}
+table.coef-tabla input:focus-visible { outline: 2px solid var(--primario); outline-offset: 1px; }
+table.coef-tabla td.rel { font-family: var(--f-dato); color: var(--suave); }
+
+.ajustes {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem 1.2rem;
+  padding: .85rem 1rem; margin-top: 1.5rem;
+  background: var(--superficie); border: 1px solid var(--linea); border-radius: 10px;
+}
+.ajustes .nota { margin: 0; flex: 1; min-width: 15rem; }
+
+footer {
+  margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--linea);
+  font-size: .8rem; color: var(--suave);
+}
+sub { font-size: .72em; }
+
+</style>
+<body>
+<div class="envoltorio">
+
+<header class="cabecera">
+  <div class="sello">Programación Lineal · ETSII–UPM</div>
+  <h1>Teorema Fundamental en 3D</h1>
+  <details class="intro" id="intro" open>
+    <summary>
+      <span class="abrir">Qué hace esta página</span>
+      <span class="cerrar">Ocultar la presentación</span>
+    </summary>
+    <p class="entradilla">
+      La misma demostración constructiva del capítulo 1, pero con <strong>tres variables</strong>:
+      la región factible ya no es un polígono sino un <strong>poliedro</strong>, y las restricciones
+      no son rectas sino <strong>caras</strong>. Partiendo de una solución factible
+      <strong>linealmente dependiente</strong>, en cada iteración eliges tú la dirección
+      <strong>y</strong> y el paso <strong>t</strong>; la página hace las cuentas y dibuja a dónde
+      te lleva. <strong>Arrastra sobre la figura para girarla</strong> —o usa los mandos de giro,
+      elevación e inclinación— y pulsa sobre un vértice para apuntar <strong>y</strong> hacia él.
+      El método no busca el óptimo: garantiza llegar a una solución linealmente independiente y
+      factible <strong>no peor</strong> que la de partida, y en 3D hacen falta al menos tres pasos
+      para pasar del interior a un vértice: interior → cara → arista → vértice.
+    </p>
+  </details>
+</header>
+
+<div class="lienzo">
+
+  <!-- ================= FIGURA ================= -->
+  <div class="columna-grafico">
+    <div class="tarjeta">
+      <div class="marco-grafico">
+        <svg class="grafico" id="svg" tabindex="0" role="img"
+             aria-label="Poliedro de factibilidad del problema, solución actual y dirección elegida"></svg>
+      </div>
+      <div class="leyenda">
+        <span><i class="muestra cara"></i>Caras del poliedro</span>
+        <span><i class="muestra" style="background:var(--restriccion)"></i>Aristas</span>
+        <span><i class="muestra" style="background:repeating-linear-gradient(90deg,var(--objetivo) 0 4px,transparent 4px 7px)"></i><span id="leyenda-z">z</span></span>
+        <span><i class="muestra" style="background:var(--objetivo)"></i>camino recorrido</span>
+        <span><i class="muestra punto" style="background:var(--primario)"></i>xᵏ actual</span>
+        <span><i class="muestra" style="background:var(--direccion)"></i>dirección y</span>
+        <span><i class="muestra punto" style="background:var(--superficie);border:2px solid var(--direccion)"></i>xᵏ + t·y</span>
+        <span><i class="muestra" style="background:repeating-linear-gradient(90deg,var(--alerta) 0 4px,transparent 4px 7px)"></i>fuera de la región</span>
+      </div>
+      <div class="camara">
+        <div class="escala">
+          <label for="rango-giro">Giro (x₁x₂)</label>
+          <input type="range" id="rango-giro" min="-180" max="180" value="38" step="1"
+                 aria-label="Giro alrededor del eje vertical x₃">
+          <span class="valor" id="val-giro">38°</span>
+        </div>
+        <div class="escala">
+          <label for="rango-elev">Elevación</label>
+          <input type="range" id="rango-elev" min="-90" max="90" value="24" step="1"
+                 aria-label="Elevación de la cámara sobre el plano x₁x₂">
+          <span class="valor" id="val-elev">24°</span>
+        </div>
+        <div class="escala">
+          <label for="rango-incl">Inclinación</label>
+          <input type="range" id="rango-incl" min="-180" max="180" value="0" step="1"
+                 aria-label="Inclinación: giro en el propio plano de la pantalla">
+          <span class="valor" id="val-incl">0°</span>
+        </div>
+        <div class="escala">
+          <label for="rango-zoom">Escala</label>
+          <input type="range" id="rango-zoom" min="50" max="260" value="100" step="5"
+                 aria-label="Tamaño de la figura">
+          <span class="valor" id="val-zoom">100 %</span>
+        </div>
+      </div>
+      <div class="vistas">
+        <span class="etiqueta">Vistas</span>
+        <button id="btn-vista-iso">Isométrica</button>
+        <button id="btn-vista-12">Planta x₁x₂</button>
+        <button id="btn-vista-13">Alzado x₁x₃</button>
+        <button id="btn-vista-23">Perfil x₂x₃</button>
+        <label class="opcion"><input type="checkbox" id="chk-girar"> girar sola</label>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <div class="tarjeta-cuerpo">
+        <h3 class="sub">Solución de partida x⁰</h3>
+        <p class="nota" id="texto-x0"></p>
+        <div class="controles" id="controles-x0"></div>
+        <div id="aviso-x0"></div>
+        <div class="fila-botones">
+          <button id="btn-x0-usar">Usar este x⁰</button>
+          <button id="btn-x0-centro">Centro del poliedro</button>
+          <button id="btn-x0-ejemplo">x⁰ del ejemplo</button>
+          <button id="btn-reiniciar">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+
+    <details class="modelo" id="det-vertices" open>
+      <summary>Vértices del poliedro</summary>
+      <div class="tarjeta" style="margin-top:.5rem">
+        <div class="tarjeta-cuerpo">
+          <p class="nota">Son las soluciones factibles linealmente independientes: los puntos donde
+             se cortan tres caras con normales independientes. <strong>Pulsa una fila</strong> —o el
+             punto blanco correspondiente en la figura— para apuntar <strong>y</strong> hacia ese
+             vértice desde donde estés.</p>
+          <div class="tabla-scroll">
+            <table class="historial">
+              <thead>
+                <tr><th>Vértice</th><th>x₁</th><th>x₂</th><th>x₃</th><th>z</th></tr>
+              </thead>
+              <tbody id="cuerpo-vertices"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="modelo" open>
+      <summary>El modelo y los datos del problema</summary>
+      <div class="tarjeta" style="margin-top:.5rem">
+        <div class="tarjeta-cuerpo modelo-cuerpo">
+          <p id="relato"></p>
+          <p class="nota">Los coeficientes se cambian arriba, en el <strong>paso 0</strong>, al lado
+             de la figura. Aquí queda el modelo con lo que significa cada restricción.</p>
+
+          <h3 class="sub">Modelo</h3>
+          <div class="tabla-scroll">
+            <table class="modelo-tabla">
+              <tbody id="tabla-modelo"></tbody>
+            </table>
+          </div>
+
+          <h3 class="sub">Forma estándar</h3>
+          <p>Con una holgura por restricción quedan m = 3 ecuaciones y n = 6 variables. Toda
+             solución linealmente independiente tiene como mucho 3 componentes no nulas y,
+             por tanto, al menos 3 nulas: por eso un vértice del poliedro es el corte de tres
+             caras.</p>
+          <div class="tabla-scroll">
+            <table class="modelo-tabla">
+              <tbody id="tabla-estandar"></tbody>
+            </table>
+          </div>
+          <p id="parrafo-holguras"></p>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <!-- ================= PANEL DE CÁLCULO ================= -->
+  <div class="columna-panel">
+
+    <!-- Paso 0: el problema -->
+    <div class="tarjeta">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 0</span>
+        <p class="paso-tit">El problema</p>
+        <span class="paso-pista" id="pista-problema"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <div class="formula" id="form-problema"></div>
+        <h3 class="sub">Forma estándar, que es con la que se trabaja</h3>
+        <div class="formula" id="form-estandar"></div>
+
+        <h3 class="sub">Coeficientes</h3>
+        <p class="nota">Cambia cualquier número y el problema se rehace entero: la formulación de
+           aquí arriba, el poliedro, las holguras, las direcciones admisibles, las caras de la
+           figura y las cuentas. Los términos independientes han de ser ≥ 0, para que x = 0
+           siga siendo factible y la forma estándar arranque con h = b.</p>
+        <div id="editor-coef"></div>
+        <div id="aviso-coef"></div>
+        <div class="fila-botones">
+          <button id="btn-prob-ejemplo">Cargar los del ejemplo</button>
+        </div>
+
+        <div id="diag-problema" style="margin-top:.9rem"></div>
+      </div>
+    </div>
+
+    <!-- Paso 1: estado -->
+    <div class="tarjeta">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 1</span>
+        <p class="paso-tit">Dónde estás</p>
+        <span class="paso-pista" id="pista-estado"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <h3 class="sub">Solución actual <span id="et-xk">x⁰</span></h3>
+        <div class="vector" id="vec-x"></div>
+        <div class="formula verde" id="calc-z"></div>
+        <h3 class="sub">¿Es linealmente independiente?</h3>
+        <div id="veredicto-dep"></div>
+      </div>
+    </div>
+
+    <!-- Paso 2: dirección y -->
+    <div class="tarjeta" id="tarjeta-y">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 2</span>
+        <p class="paso-tit">Elige la dirección y</p>
+        <span class="paso-pista" id="pista-y"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <p class="nota" id="texto-admisible"></p>
+        <h3 class="sub">Controles</h3>
+        <div class="controles" id="controles-y"></div>
+        <div class="fila-botones">
+          <button id="btn-y-pendiente">y = máxima pendiente</button>
+          <button id="btn-y-vertice">y hacia el mejor vértice</button>
+          <button id="btn-y-signo">Cambiar el signo de y</button>
+        </div>
+        <h3 class="sub">El vector y completo</h3>
+        <div class="vector" id="vec-y"></div>
+        <p class="nota" id="nota-ay"></p>
+        <div class="formula verde" id="calc-cy"></div>
+        <div id="veredicto-y"></div>
+      </div>
+    </div>
+
+    <!-- Paso 3: paso t -->
+    <div class="tarjeta" id="tarjeta-t">
+      <div class="paso-cab">
+        <span class="paso-num">PASO 3</span>
+        <p class="paso-tit">Elige cuánto avanzar</p>
+        <span class="paso-pista" id="pista-t"></span>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <h3 class="sub">Test del cociente</h3>
+        <p class="nota">Avanzando en el sentido de <strong>y</strong> (t &gt; 0) solo pueden anularse las
+           componentes con y<sub>i</sub> &lt; 0; retrocediendo (t &lt; 0), las de y<sub>i</sub> &gt; 0.
+           El test acota el paso por los dos lados. Los operandos del cociente se imprimen
+           con los decimales que hagan falta para que la división cuadre con el valor de t.
+           <strong>Pulsa cualquier fila</strong> para llevar el paso a ese valor exacto.</p>
+        <div class="filas" id="filas-cociente"></div>
+        <div class="formula" id="calc-t"></div>
+        <h3 class="sub">Paso elegido</h3>
+        <input type="range" id="rango-t" min="0" max="1000" value="1000" step="1"
+               aria-label="Paso t, a uno y otro lado de la solución actual">
+        <div class="filas">
+          <div class="fila"><span class="k">t elegido</span><span class="v" id="val-t">—</span></div>
+          <div class="fila marcada"><span class="k">z nueva = z + t·c·y</span><span class="v" id="val-znuevo">—</span></div>
+        </div>
+        <h3 class="sub">La solución x + t·y</h3>
+        <div class="vector" id="vec-nuevo"></div>
+        <div id="veredicto-t"></div>
+        <div class="fila-botones">
+          <button id="btn-tneg">t = t⁻</button>
+          <button id="btn-tcero">t = 0</button>
+          <button id="btn-tpos">t = t⁺</button>
+          <button class="principal" id="btn-avanzar">Avanzar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="tarjeta">
+      <div class="paso-cab">
+        <span class="paso-num">RESUMEN</span>
+        <p class="paso-tit">Iteraciones</p>
+      </div>
+      <div class="tarjeta-cuerpo">
+        <div class="tabla-scroll">
+          <table class="historial">
+            <thead>
+              <tr><th>Solución</th><th>x₁</th><th>x₂</th><th>x₃</th><th>h₁</th><th>h₂</th><th>h₃</th><th>z</th><th>Posición</th></tr>
+            </thead>
+            <tbody id="cuerpo-historial"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="ajustes">
+  <div class="campo">
+    <label for="sel-dec">Decimales que se muestran</label>
+    <select id="sel-dec">
+      <option value="0">0</option>
+      <option value="1">1</option>
+      <option value="2" selected>2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+    </select>
+  </div>
+  <p class="nota">Solo afecta a cómo se presentan los números: los cálculos se hacen siempre con
+     todos los decimales.</p>
+</div>
+
+<footer>
+  Apuntes de Programación Lineal · Teorema Fundamental, sección «Ejemplo de aplicación», llevado
+  a tres variables. La versión plana, con el ejemplo del libro, está en
+  <a href="teorema_fundamental.html">teorema_fundamental.html</a>.
+</footer>
+</div>
+<script>
+"use strict";
+
+/* ============================================================
+   Datos del problema
+   ============================================================ */
+/* Versión en tres variables del ejemplo del capítulo 1: max c·x con tres
+   restricciones ≤ y x ≥ 0. Es el que se carga de salida y al que se vuelve con
+   «Cargar los del ejemplo»; todo lo demás (columnas de A, holguras, direcciones
+   de Ay = 0, poliedro, caras y textos) se deduce de aquí. */
+const PROB_EJEMPLO = {
+  relato: "Un taller mecaniza tres piezas —A (x₁), B (x₂) y C (x₃)—, en cientos de unidades por "
+        + "semana, con márgenes de 3, 4 y 2 u.m. por cada cien piezas.",
+  c: [3, 4, 2],
+  cNota: "Margen total de la semana, en u.m.",
+  R: [
+    { a: [1, 1, 1], b: 9,
+      nota: "Montaje: cada cien piezas ocupan 1 h de la línea, y hay 9 h a la semana",
+      hNota: "h₁ = horas de montaje sin usar",
+      frontera: "la línea de montaje está saturada" },
+    { a: [2, 1, 0], b: 10,
+      nota: "Aleación: A consume 2 kg por cada cien piezas y B 1 kg, y se dispone de 10 kg",
+      hNota: "h₂ = aleación sin consumir",
+      frontera: "la aleación se ha agotado" },
+    { a: [0, 1, 3], b: 12,
+      nota: "Banco de pruebas: B ocupa 1 h y C 3 h, con 12 h disponibles",
+      hNota: "h₃ = horas de banco sin usar",
+      frontera: "el banco de pruebas está lleno" },
+  ],
+  x0: [2, 2, 2],
+};
+const clonaProblema = q => JSON.parse(JSON.stringify(q));
+
+let P = clonaProblema(PROB_EJEMPLO);               // problema vigente
+let COLS = [];                                     // columnas de A, una por variable
+let C = [];                                        // coeficientes de z, con las holguras
+let FRONTERA = [];                                 // qué significa que la componente sea 0
+let DIRFILA = [];                                  // y_i en función de (y₁,y₂,y₃), con Ay = 0
+let VERTICES = [];                                 // vértices reales del poliedro
+const ET = ["x₁", "x₂", "x₃", "h₁", "h₂", "h₃"];
+const VAR = ["x₁", "x₂", "x₃"];
+const YVAR = ["y₁", "y₂", "y₃"];
+const SUB = ["₁", "₂", "₃", "₄", "₅", "₆"];
+const EPS = 1e-9;
+
+/** ¿Sigue siendo el problema del ejemplo? Decide si se enseña el relato del
+ *  taller y si tiene sentido el botón «x⁰ del ejemplo». */
+function esElEjemplo() {
+  return P.c.every((v, i) => v === PROB_EJEMPLO.c[i])
+    && P.R.every((r, i) => r.b === PROB_EJEMPLO.R[i].b
+                        && r.a.every((v, j) => v === PROB_EJEMPLO.R[i].a[j]));
+}
+
+/* ============================================================
+   Vectores de R³
+   ============================================================ */
+const suma3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const resta3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const esc3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cruz3 = (a, b) => [a[1] * b[2] - a[2] * b[1],
+                         a[2] * b[0] - a[0] * b[2],
+                         a[0] * b[1] - a[1] * b[0]];
+const mod3 = a => Math.sqrt(dot3(a, a));
+const uni3 = a => { const n = mod3(a); return n < 1e-12 ? [0, 0, 0] : esc3(a, 1 / n); };
+const dist3 = (a, b) => mod3(resta3(a, b));
+const EJES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+/** Punto donde se cortan tres planos nᵢ·x = dᵢ, o null si no se cortan en uno
+ *  solo (regla de Cramer, con el determinante medido en relativo). */
+function resuelve3(n1, n2, n3, d1, d2, d3) {
+  const D = dot3(n1, cruz3(n2, n3));
+  if (Math.abs(D) < 1e-9 * (1 + mod3(n1) * mod3(n2) * mod3(n3))) return null;
+  const p = suma3(suma3(esc3(cruz3(n2, n3), d1), esc3(cruz3(n3, n1), d2)),
+                  esc3(cruz3(n1, n2), d3));
+  return esc3(p, 1 / D);
+}
+
+/* ============================================================
+   Utilidades numéricas
+   ============================================================ */
+const holguras = x => P.R.map(r => r.b - dot3(r.a, x));
+const completa = x => [...x, ...holguras(x)];
+const yCompleto = y => DIRFILA.map(f => dot3(f, y));
+const zDe = x => x.reduce((s, v, i) => s + C[i] * v, 0);
+const esCero = v => Math.abs(v) < 1e-7;
+
+/** Signo menos tipográfico, como en el resto de la página. */
+const menos = t => t.replace("-", "−");
+let DEC = 2;                       // decimales que se muestran (ajustable al pie)
+/** Decimales fijos, para columnas y vectores alineados. */
+const fmt = v => (esCero(v) ? "0" : menos(v.toFixed(DEC)));
+/** Sin ceros de relleno, para las fórmulas en línea. */
+const num = v => (esCero(v) ? "0" : menos(parseFloat(v.toFixed(DEC)).toString()));
+/** «−3x₁ + x₂», saltando coeficientes nulos y los unos redundantes. */
+function expresion(coef, nombres = VAR) {
+  let s = "";
+  coef.forEach((ci, i) => {
+    if (esCero(ci)) return;
+    const m = Math.abs(ci);
+    const cuerpo = (Math.abs(m - 1) < 1e-9 ? "" : num(m)) + nombres[i];
+    s += s === "" ? (ci < 0 ? "−" + cuerpo : cuerpo)
+                  : (ci < 0 ? ` − ${cuerpo}` : ` + ${cuerpo}`);
+  });
+  return s === "" ? "0" : s;
+}
+
+/** «3(2) + 4(2) + 2(2)»: la combinación c·v con los valores ya puestos. */
+function combinacion(coef, vals, f) {
+  let s = "";
+  coef.forEach((ci, i) => {
+    if (esCero(ci)) return;
+    const m = Math.abs(ci);
+    let v = f(vals[i]);
+    if (s !== "" && v.startsWith("−")) v = `(${v})`;
+    const cuerpo = Math.abs(m - 1) < 1e-9 ? v : `${num(m)}(${v})`;
+    s += s === "" ? (ci < 0 ? "−" + cuerpo : cuerpo)
+                  : (ci < 0 ? ` − ${cuerpo}` : ` + ${cuerpo}`);
+  });
+  return s === "" ? "0" : s;
+}
+
+/** Operandos de un cociente, con los decimales justos para que la división
+ *  impresa reproduzca el valor de t: redondear el divisor a DEC decimales
+ *  falsearía la cuenta, porque al dividir por un número pequeño el error
+ *  relativo del redondeo se dispara. */
+function cociente(a, b, t) {
+  const tol = 0.5 * Math.pow(10, -DEC);
+  for (let d = DEC; d <= DEC + 5; d++) {
+    const ra = parseFloat(a.toFixed(d)), rb = parseFloat(b.toFixed(d));
+    if (rb !== 0 && Math.abs(ra / rb - t) < tol) {
+      return { txt: `${menos(String(ra))} / ${menos(String(rb))}`, exacto: true };
+    }
+  }
+  return { txt: `${menos(num(a))} / ${menos(num(b))}`, exacto: false };
+}
+
+/** Rango de un conjunto de vectores de R³ (eliminación gaussiana). */
+function rango(vs) {
+  const m = vs.map(v => v.slice());
+  let r = 0;
+  for (let j = 0; j < 3 && r < m.length; j++) {
+    let piv = -1, mejor = 1e-9;
+    for (let i = r; i < m.length; i++) {
+      if (Math.abs(m[i][j]) > mejor) { mejor = Math.abs(m[i][j]); piv = i; }
+    }
+    if (piv < 0) continue;
+    [m[r], m[piv]] = [m[piv], m[r]];
+    for (let i = r + 1; i < m.length; i++) {
+      const f = m[i][j] / m[r][j];
+      for (let k = j; k < 3; k++) m[i][k] -= f * m[r][k];
+    }
+    r++;
+  }
+  return r;
+}
+
+/** Subespacio de direcciones admisibles: y_i = 0 para cada x_i = 0. Son las
+ *  y de R³ ortogonales a las filas de DIRFILA que corresponden a componentes
+ *  nulas, así que se saca una base ortonormal del complemento ortogonal. Cada
+ *  vector se orienta hacia donde z no empeora: así λ > 0 es el sentido útil. */
+function admisible(ceros) {
+  const fil = [];                                   // base ortonormal de las filas
+  for (const i of ceros) {
+    let v = DIRFILA[i].slice();
+    for (const q of fil) v = resta3(v, esc3(q, dot3(v, q)));
+    if (mod3(v) > 1e-7) fil.push(uni3(v));
+  }
+  const base = [];                                  // complemento ortogonal
+  for (const e of EJES) {
+    let v = e.slice();
+    for (const q of fil) v = resta3(v, esc3(q, dot3(v, q)));
+    for (const q of base) v = resta3(v, esc3(q, dot3(v, q)));
+    if (mod3(v) > 1e-7) base.push(uni3(v));
+  }
+  const orientada = base.map(d => (dot3(P.c, d) < -1e-12 ? esc3(d, -1) : d));
+  return { dim: orientada.length, base: orientada };
+}
+
+/** Proyección de v sobre el subespacio admisible (base ortonormal). */
+function proyecta(v, adm) {
+  return adm.base.reduce((s, q) => suma3(s, esc3(q, dot3(v, q))), [0, 0, 0]);
+}
+
+/** Coordenadas de y en la base admisible: los λ que maneja el paso 2. */
+const lambdas = (y, adm) => adm.base.map(q => dot3(y, q));
+
+function dentroRegion(x) {
+  if (x.some(v => v < -EPS)) return false;
+  return holguras(x).every(v => v >= -1e-7);
+}
+
+/* ============================================================
+   El poliedro: semiespacios, vértices y caras
+   ============================================================ */
+/* La región es la intersección de 3 + 3 semiespacios: x_j ≥ 0 y a_i·x ≤ b_i.
+   Un vértice es el corte de tres de esos planos que sea factible, así que se
+   enumeran las C(6,3) ternas; con tan pocos planos sale instantáneo y, a
+   diferencia de un algoritmo incremental, no hay casos degenerados que cuidar. */
+function semiespacios(lado) {
+  const hs = [
+    ...EJES.map((e, j) => ({ n: esc3(e, -1), d: 0, tipo: "var", idx: j })),
+    ...P.R.map((r, i) => ({ n: r.a.slice(), d: r.b, tipo: "res", idx: i })),
+  ];
+  if (lado != null) {
+    // Caja auxiliar: recorta la región para poder dibujarla aunque sea ilimitada.
+    for (let j = 0; j < 3; j++) hs.push({ n: EJES[j].slice(), d: lado, tipo: "caja", idx: j });
+  }
+  return hs;
+}
+
+/** Tolerancia relativa: con coeficientes grandes o con la caja auxiliar a 10⁴,
+ *  una tolerancia absoluta se quedaría corta o de más. */
+const tolPlano = (h, p) => 1e-7 * (1 + Math.abs(h.d) + mod3(h.n) * mod3(p));
+
+const centroide = ps => esc3(ps.reduce(suma3, [0, 0, 0]), 1 / ps.length);
+
+/** Un eje poco alineado con n, para levantar una base del plano. */
+function ejeTransversal(n) {
+  const a = n.map(Math.abs);
+  return EJES[a.indexOf(Math.min(...a))];
+}
+
+/** Ordena los vértices de una cara girando alrededor de su normal, que es lo
+ *  que hace falta para dibujarla como un polígono. */
+function ordenaCara(vs, n) {
+  const c = centroide(vs);
+  const u = uni3(cruz3(n, ejeTransversal(n)));
+  const w = cruz3(uni3(n), u);
+  const ang = p => {
+    const q = resta3(p, c);
+    return Math.atan2(dot3(q, w), dot3(q, u));
+  };
+  return vs.slice().sort((a, b) => ang(a) - ang(b));
+}
+
+/** Vértices y caras de la intersección de los semiespacios dados. */
+function geometria(hs) {
+  const pts = [];
+  const dentro = p => hs.every(h => dot3(h.n, p) <= h.d + tolPlano(h, p));
+  for (let i = 0; i < hs.length; i++) {
+    for (let j = i + 1; j < hs.length; j++) {
+      for (let k = j + 1; k < hs.length; k++) {
+        const p = resuelve3(hs[i].n, hs[j].n, hs[k].n, hs[i].d, hs[j].d, hs[k].d);
+        if (!p || !dentro(p)) continue;
+        if (!pts.some(q => dist3(q, p) < 1e-6 * (1 + mod3(p)))) pts.push(p);
+      }
+    }
+  }
+  const caras = [];
+  for (const h of hs) {
+    const vs = pts.filter(p => Math.abs(dot3(h.n, p) - h.d) <= tolPlano(h, p));
+    if (vs.length < 3) continue;
+    const poli = ordenaCara(vs, h.n);
+    caras.push({ h, pts: poli, centro: centroide(poli) });
+  }
+  return { pts, caras };
+}
+
+const CAJA_AUX = 1e4;                     // caja grande, solo para detectar vértices
+/** Vértices de verdad del poliedro: los que no se apoyan en la caja auxiliar. */
+function verticesReales() {
+  const g = geometria(semiespacios(CAJA_AUX));
+  const limpia = v => (Math.abs(v) < 1e-7 ? 0 : v);
+  return {
+    pts: g.pts.filter(p => p.every(v => v < CAJA_AUX - 1)).map(p => p.map(limpia)),
+    ilimitado: g.pts.some(p => p.some(v => v > CAJA_AUX - 1)),
+  };
+}
+
+/* Direcciones de recesión: las d ≠ 0 con d ≥ 0 y A·d ≤ 0, es decir, aquellas
+   por las que se puede caminar desde cualquier punto factible sin salirse
+   nunca. Forman un cono puntiagudo (está dentro del octante positivo), y cada
+   rayo extremo de un cono de R³ vive en dos de sus planos, así que basta
+   probar los productos vectoriales de las normales dos a dos. */
+function direccionesDeRecesion() {
+  const normales = [...EJES.map(e => esc3(e, -1)), ...P.R.map(r => r.a.slice())];
+  const cand = [];
+  for (let i = 0; i < normales.length; i++) {
+    for (let j = i + 1; j < normales.length; j++) {
+      const d = cruz3(normales[i], normales[j]);
+      if (mod3(d) > 1e-9) cand.push(d, esc3(d, -1));
+    }
+  }
+  const vale = d => d.every(v => v >= -1e-9 * mod3(d))
+    && P.R.every(r => dot3(r.a, d) <= 1e-9 * mod3(d) * (1 + mod3(r.a)));
+  const res = [];
+  for (const d of cand) {
+    if (!vale(d)) continue;
+    const u = uni3(d);
+    if (!res.some(q => dist3(q, u) < 1e-7)) res.push(u);
+  }
+  return res;
+}
+
+/** Región acotada o no, y si z se escapa por alguna de esas direcciones. */
+function diagnostico() {
+  const rayos = direccionesDeRecesion();
+  let rayo = null, valor = -Infinity;
+  for (const d of rayos) {
+    const v = dot3(P.c, d);
+    if (v > valor) { valor = v; rayo = d; }
+  }
+  return {
+    rayos,
+    regionIlimitada: rayos.length > 0,
+    zIlimitada: rayos.length > 0 && valor > 1e-9,
+    rayo, valor,
+  };
+}
+
+/** Rango de las normales activas en x: 0 interior, 1 cara, 2 arista, 3 vértice. */
+function normalesActivas(x) {
+  const ns = [];
+  for (let j = 0; j < 3; j++) if (esCero(x[j])) ns.push(EJES[j]);
+  P.R.forEach((r, i) => { if (esCero(x[3 + i])) ns.push(r.a); });
+  return ns;
+}
+function posicionDe(x) {
+  const r = rango(normalesActivas(x));
+  return ["interior", "en una cara", "en una arista", "en un vértice"][r];
+}
+
+/* ============================================================
+   Estado
+   ============================================================ */
+const estado = {
+  x: [],                // solución actual, con holguras (6 componentes)
+  y: [0, 0, 0],         // dirección elegida, en el espacio de las x
+  t: null,              // paso elegido; null = usar t⁺ (el del teorema)
+  k: 0,                 // número de iteración
+  hist: [],             // [{x, y, t, z}]
+};
+
+const cerosDe = x => x.map((v, i) => (esCero(v) ? i : -1)).filter(i => i >= 0);
+
+/** Dirección de partida: la de máxima pendiente compatible con las componentes
+ *  que ya están a cero, que es la que hace el recorrido interior → cara →
+ *  arista → vértice en los menos pasos posibles sin saltarse ninguno. */
+function yDeArranque(x) {
+  const adm = admisible(cerosDe(x));
+  if (adm.dim === 0) return [0, 0, 0];
+  let y = proyecta(P.c, adm);
+  if (mod3(y) < 1e-9) y = adm.base[0].slice();
+  return y;
+}
+
+function reinicia(x3) {
+  estado.x = completa(x3);
+  estado.k = 0;
+  estado.hist = [];
+  estado.t = null;
+  estado.y = yDeArranque(estado.x);
+  pinta();
+}
+
+/* ============================================================
+   Cámara y proyección
+   ============================================================ */
+/* Proyección ortográfica: la figura se gira con tres ángulos —giro alrededor
+   del eje vertical x₃, elevación sobre el plano x₁x₂ e inclinación dentro del
+   propio plano de la pantalla— y se dibuja sin perspectiva, para que las
+   paralelas sigan siendo paralelas y las proporciones se puedan leer. */
+/* El lienzo es cuadrado a propósito: como la escala se fija con la esfera que
+   envuelve a la figura —para que no se encoja y se estire mientras gira—, el
+   círculo que la contiene aprovecha todo el ancho sin sobrar altura. */
+const ANCHO = 620, ALTO = 620, MARGEN = 30;
+const CX = ANCHO / 2, CY = ALTO / 2;
+const CAJA_MIN = -0.6;                  // se ve un poco del lado negativo, para los ejes
+let LADO = 12;                          // la ventana cúbica llega hasta aquí
+let EXT = [12, 12, 12];                 // hasta dónde llegan ejes y rejilla en cada eje
+let CENTRO = [0, 0, 0], RADIO = 1, ESC = 1, DESP = [0, 0];
+let AZ = 38, EL = 24, INCL = 0, zoomUsuario = 1;
+let cam = { e: [1, 0, 0], r: [0, 1, 0], u: [0, 0, 1] };
+let SOLIDO = { pts: [], caras: [] };    // el poliedro ya recortado a la ventana
+
+function actualizaCamara() {
+  const th = AZ * Math.PI / 180, ph = EL * Math.PI / 180, ps = INCL * Math.PI / 180;
+  const e = [Math.cos(ph) * Math.cos(th), Math.cos(ph) * Math.sin(th), Math.sin(ph)];
+  let r = cruz3([0, 0, 1], e);
+  // Justo en el polo (mirando desde encima) ese producto se anula; se toma el
+  // límite, que es lo que mantiene continuo el giro al pasar por ahí.
+  if (mod3(r) < 1e-6) r = [-Math.sin(th), Math.cos(th), 0];
+  r = uni3(r);
+  const u = cruz3(e, r);
+  cam = {
+    e,
+    r: suma3(esc3(r, Math.cos(ps)), esc3(u, Math.sin(ps))),
+    u: suma3(esc3(r, -Math.sin(ps)), esc3(u, Math.cos(ps))),
+  };
+  recalculaDesplazamiento();
+}
+
+/* La escala no cambia al girar, pero el centro sí: se pone en medio la silueta
+   de cada momento. Así no queda media figura pegada a un borde cuando se mira
+   de frente a un plano, y como el desplazamiento varía con suavidad, girar no
+   da tirones. Sigue cabiendo todo: la silueta nunca es más ancha que el círculo
+   de radio ESC·RADIO que ya se reserva. */
+function recalculaDesplazamiento() {
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity;
+  for (const p of puntosDeEncuadre()) {
+    const q = resta3(p, CENTRO);
+    const X = ESC * dot3(q, cam.r), Y = -ESC * dot3(q, cam.u);
+    if (X < minx) minx = X;
+    if (X > maxx) maxx = X;
+    if (Y < miny) miny = Y;
+    if (Y > maxy) maxy = Y;
+  }
+  DESP = Number.isFinite(minx) ? [-(minx + maxx) / 2, -(miny + maxy) / 2] : [0, 0];
+}
+
+/** Hasta dónde llegan los ejes y la rejilla: justo lo que ocupa el sólido,
+ *  redondeado al paso de la rejilla, para no dibujar ventana vacía. */
+function calculaExtension() {
+  const paso = pasoRejilla();
+  EXT = [0, 1, 2].map(j => {
+    const m = SOLIDO.pts.length ? Math.max(...SOLIDO.pts.map(p => p[j])) : LADO;
+    return Math.max(Math.ceil(m / paso - 1e-9) * paso, paso);
+  });
+}
+
+/** Lo que tiene que caber en el lienzo: el sólido, los ejes y el suelo. */
+function puntosDeEncuadre() {
+  return [
+    [0, 0, 0],
+    ...EJES.map((e, j) => esc3(e, EXT[j] + pasoRejilla() * 0.8)),
+    [EXT[0], EXT[1], 0],
+    ...SOLIDO.pts,
+  ];
+}
+
+/** La escala se fija con la esfera que envuelve a todo eso, no con la silueta
+ *  de cada momento: así la figura no se encoge y se estira mientras gira. */
+function recalculaVista() {
+  const ps = puntosDeEncuadre();
+  CENTRO = centroide(ps);
+  RADIO = Math.max(...ps.map(p => dist3(p, CENTRO)), 1e-6);
+  ESC = (Math.min(ANCHO, ALTO) / 2 - MARGEN) / RADIO * zoomUsuario;
+  recalculaDesplazamiento();
+}
+
+/** [x en pantalla, y en pantalla, profundidad] — a más profundidad, más cerca. */
+function proy(p) {
+  const q = resta3(p, CENTRO);
+  return [CX + DESP[0] + ESC * dot3(q, cam.r),
+          CY + DESP[1] - ESC * dot3(q, cam.u),
+          dot3(q, cam.e)];
+}
+
+const svg = document.getElementById("svg");
+svg.setAttribute("viewBox", `0 0 ${ANCHO} ${ALTO}`);
+const NS = "http://www.w3.org/2000/svg";
+function nodo(tag, attrs = {}, texto) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+const capa = nodo("g");
+svg.append(capa);
+
+function linea3(p1, p2, attrs) {
+  const a = proy(p1), b = proy(p2);
+  capa.append(nodo("line", Object.assign({ x1: a[0], y1: a[1], x2: b[0], y2: b[1] }, attrs)));
+}
+function poli3(pts, attrs) {
+  capa.append(nodo("polygon",
+    Object.assign({ points: pts.map(p => { const q = proy(p); return `${q[0]},${q[1]}`; }).join(" ") },
+                  attrs)));
+}
+/** Un rótulo con su fondo, sujeto dentro del lienzo para que no se salga. */
+function rotulo(px, py, texto, color, tam = 11) {
+  const ancho = 6.6 * texto.length + 10;
+  const x = Math.min(Math.max(px, ancho / 2 + 2), ANCHO - ancho / 2 - 2);
+  const y = Math.min(Math.max(py, 12), ALTO - 8);
+  capa.append(nodo("rect", {
+    x: x - ancho / 2, y: y - 9, width: ancho, height: 18, rx: 9,
+    fill: "var(--superficie)", stroke: color, "stroke-width": 1, "stroke-opacity": .5,
+  }));
+  capa.append(nodo("text", {
+    x, y: y + 4, "text-anchor": "middle", "font-size": tam, "font-weight": 600,
+    fill: color, "font-family": "var(--f-dato)",
+  }, texto));
+}
+
+/** Mayor s ≥ 0 con p + s·d dentro de lo dibujado. Es el tope del deslizador
+ *  del paso 3: así el tramo que se sale de la región se sigue viendo, pero sin
+ *  salirse del lienzo. */
+function alcance(p, d) {
+  let s = Infinity;
+  for (let j = 0; j < 3; j++) {
+    if (Math.abs(d[j]) < 1e-12) continue;
+    s = Math.min(s, Math.max((CAJA_MIN - p[j]) / d[j], (EXT[j] - p[j]) / d[j]));
+  }
+  return Number.isFinite(s) ? Math.max(s, 0) : 0;
+}
+
+/** Polígono que el plano n·x = d recorta en la caja dibujada: se mira por dónde
+ *  cruza cada una de sus doce aristas. Se usa la extensión de lo que se ve, no
+ *  la ventana entera, para que el plano de nivel no desborde la figura. */
+function cortePlano(n, d) {
+  const pts = [];
+  for (let eje = 0; eje < 3; eje++) {
+    const o1 = (eje + 1) % 3, o2 = (eje + 2) % 3;
+    for (const a of [CAJA_MIN, EXT[o1]]) {
+      for (const b of [CAJA_MIN, EXT[o2]]) {
+        const p1 = [0, 0, 0], p2 = [0, 0, 0];
+        p1[o1] = p2[o1] = a; p1[o2] = p2[o2] = b;
+        p1[eje] = CAJA_MIN; p2[eje] = EXT[eje];
+        const f1 = dot3(n, p1) - d, f2 = dot3(n, p2) - d;
+        if (Math.abs(f1 - f2) < 1e-12) continue;
+        const u = f1 / (f1 - f2);
+        if (u < -1e-9 || u > 1 + 1e-9) continue;
+        const q = suma3(p1, esc3(resta3(p2, p1), u));
+        if (!pts.some(r => dist3(r, q) < 1e-7 * (1 + mod3(q)))) pts.push(q);
+      }
+    }
+  }
+  return pts.length >= 3 ? ordenaCara(pts, n) : [];
+}
+
+/* ============================================================
+   Dibujo de la escena
+   ============================================================ */
+const SUPS = ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹"];
+const sup = n => String(n).split("").map(c => SUPS[+c] ?? c).join("");
+
+/** Paso de la rejilla, para que no se emborrone cuando la ventana es grande. */
+function pasoRejilla() {
+  return LADO <= 3 ? 0.25 : LADO <= 6 ? 0.5 : LADO <= 12 ? 1
+       : LADO <= 24 ? 2 : LADO <= 60 ? 5 : LADO <= 120 ? 10 : 20;
+}
+
+function dibujaEscena(d) {
+  capa.textContent = "";
+  const paso = pasoRejilla();
+  const x3 = [estado.x[0], estado.x[1], estado.x[2]];
+
+  /* --- suelo x₃ = 0: da la referencia de altura, que sin ella el 3D no se lee --- */
+  for (let v = 0; v <= EXT[0] + 1e-9; v += paso) {
+    linea3([v, 0, 0], [v, EXT[1], 0], { stroke: "var(--linea)", "stroke-width": 1 });
+  }
+  for (let v = 0; v <= EXT[1] + 1e-9; v += paso) {
+    linea3([0, v, 0], [EXT[0], v, 0], { stroke: "var(--linea)", "stroke-width": 1 });
+  }
+
+  /* --- ejes, con sus marcas --- */
+  const pc = proy(CENTRO);
+  EJES.forEach((e, j) => {
+    const fin = esc3(e, EXT[j] + paso * 0.8);
+    linea3(esc3(e, CAJA_MIN), fin, { stroke: "var(--suave)", "stroke-width": 1.4 });
+    const pf = proy(fin), p0 = proy([0, 0, 0]);
+    const dx = pf[0] - p0[0], dy = pf[1] - p0[1], n = Math.hypot(dx, dy) || 1;
+    capa.append(nodo("polygon", {
+      points: "0,0 -9,-3.5 -9,3.5", fill: "var(--suave)",
+      transform: `translate(${pf[0]},${pf[1]}) rotate(${Math.atan2(dy, dx) * 180 / Math.PI})`,
+    }));
+    capa.append(nodo("text", {
+      x: pf[0] + 13 * dx / n, y: pf[1] + 13 * dy / n + 4, "text-anchor": "middle",
+      "font-size": 13, "font-weight": 600, fill: "var(--suave)", "font-family": "var(--f-dato)",
+    }, VAR[j]));
+    // Las marcas se apartan hacia fuera de la figura, y se saltan las que
+    // quedarían encimadas al ver el eje muy escorzado.
+    const sep = Math.hypot(pf[0] - p0[0], pf[1] - p0[1]) / Math.max(EXT[j] / paso, 1);
+    const salto = sep < 17 ? Math.ceil(17 / Math.max(sep, 1)) : 1;
+    let i = 0;
+    for (let v = paso; v <= EXT[j] + 1e-9; v += paso) {
+      if (++i % salto) continue;
+      const q = proy(esc3(e, v));
+      let o = [q[0] - pc[0], q[1] - pc[1]];
+      const m = Math.hypot(o[0], o[1]);
+      if (m < 1e-6) continue;
+      o = [o[0] / m, o[1] / m];
+      capa.append(nodo("text", {
+        x: q[0] + 12 * o[0], y: q[1] + 12 * o[1] + 3.5, "text-anchor": "middle",
+        "font-size": 10, fill: "var(--suave)", "font-family": "var(--f-dato)",
+      }, parseFloat(v.toFixed(3))));
+    }
+  });
+
+  /* --- el poliedro: primero las caras de atrás, luego las de delante, las dos
+         translúcidas, que es lo que deja ver por dentro el camino y el punto --- */
+  const activa = c => (c.h.tipo === "var" && esCero(estado.x[c.h.idx]))
+                   || (c.h.tipo === "res" && esCero(estado.x[3 + c.h.idx]));
+  const pinta1 = (c, frente) => {
+    if (c.h.tipo === "caja") {
+      // No es una cara del problema: es donde la ventana corta una región que
+      // sigue. Se marca en otro color para que no se confunda con una frontera.
+      poli3(c.pts, {
+        fill: "var(--alerta)", "fill-opacity": frente ? .06 : .03,
+        stroke: "var(--alerta)", "stroke-width": 1.4,
+        "stroke-dasharray": "8 5", "stroke-opacity": frente ? .7 : .3,
+      });
+      if (frente) {
+        const p = proy(c.centro);
+        rotulo(p[0], p[1], "la región sigue", "var(--alerta)", 10.5);
+      }
+      return;
+    }
+    const act = activa(c);
+    poli3(c.pts, {
+      fill: act ? "var(--primario-tenue)" : "var(--region)",
+      "fill-opacity": frente ? (act ? .55 : .5) : .28,
+      stroke: act ? "var(--primario)" : "var(--restriccion)",
+      "stroke-width": act ? 2.6 : 1.5,
+      "stroke-opacity": frente ? .95 : .4,
+      "stroke-dasharray": frente ? "none" : "5 4",
+      "stroke-linejoin": "round",
+    });
+  };
+  const delante = SOLIDO.caras.filter(c => dot3(c.h.n, cam.e) > 1e-9);
+  const detras = SOLIDO.caras.filter(c => dot3(c.h.n, cam.e) <= 1e-9);
+  detras.forEach(c => pinta1(c, false));
+
+  /* --- plano de nivel de z por el punto actual --- */
+  const z = zDe(estado.x);
+  const corte = cortePlano(P.c, z);
+  if (corte.length >= 3) {
+    poli3(corte, {
+      fill: "var(--objetivo)", "fill-opacity": .07, stroke: "var(--objetivo)",
+      "stroke-width": 1.4, "stroke-dasharray": "6 4", "stroke-opacity": .55,
+    });
+    // El rótulo va a la esquina, no sobre el plano: la figura nunca llega ahí
+    // —cabe en el círculo inscrito— así que no tapa nada se gire como se gire.
+    capa.append(nodo("text", {
+      x: 8, y: 16, "text-anchor": "start", "font-size": 11.5,
+      fill: "var(--objetivo)", "font-family": "var(--f-dato)",
+    }, `plano de nivel z = ${fmt(z)}`));
+  }
+
+  delante.forEach(c => pinta1(c, true));
+
+  /* --- rótulo de cada cara que mira a la cámara --- */
+  for (const c of delante) {
+    if (c.h.tipo === "caja") continue;
+    const p = proy(suma3(c.centro, esc3(uni3(c.h.n), RADIO * 0.02)));
+    const txt = c.h.tipo === "res"
+      ? `R${c.h.idx + 1} · ${ET[3 + c.h.idx]}`
+      : `${VAR[c.h.idx]} = 0`;
+    rotulo(p[0], p[1], txt, activa(c) ? "var(--primario)" : "var(--restriccion)", 10.5);
+  }
+
+  /* --- vértices: se pueden pulsar para apuntar y hacia ellos --- */
+  SOLIDO.pts.forEach(p => {
+    if (p.some(v => v > LADO - 1e-6)) return;        // está en el corte, no es vértice
+    const q = proy(p);
+    const g = nodo("g", { class: "vertice" });
+    g.append(nodo("circle", { cx: q[0], cy: q[1], r: 9, fill: "transparent" }));
+    g.append(nodo("circle", {
+      cx: q[0], cy: q[1], r: 3.6, fill: "var(--superficie)",
+      stroke: "var(--restriccion)", "stroke-width": 1.8,
+    }));
+    g.append(nodo("title", {}, `Vértice (${p.map(num).join(", ")}) · z = ${num(dot3(P.c, p))}`
+                               + " — pulsa para apuntar y hacia aquí"));
+    g.addEventListener("click", ev => {
+      ev.stopPropagation();
+      if (arrastre.movido) return;
+      apuntaHacia(p);
+    });
+    capa.append(g);
+  });
+
+  /* --- camino ya recorrido --- */
+  const puntos = [...d.hist.map(h => h.x.slice(0, 3)), x3];
+  for (let i = 1; i < puntos.length; i++) {
+    linea3(puntos[i - 1], puntos[i], {
+      stroke: "var(--objetivo)", "stroke-width": 2.8, "stroke-linecap": "round",
+    });
+  }
+  puntos.slice(0, -1).forEach((p, i) => {
+    const q = proy(p);
+    capa.append(nodo("circle", {
+      cx: q[0], cy: q[1], r: 4.5, fill: "var(--superficie)",
+      stroke: "var(--objetivo)", "stroke-width": 2.2,
+    }));
+    capa.append(nodo("text", {
+      x: q[0] - 9, y: q[1] - 9, "text-anchor": "end", "font-size": 11.5,
+      fill: "var(--objetivo)", "font-family": "var(--f-dato)",
+    }, `x${sup(i)}`));
+  });
+
+  /* --- la dirección y, la cuerda factible y el candidato --- */
+  const y3 = [d.y[0], d.y[1], d.y[2]];
+  const hayY = mod3(y3) > EPS;
+  if (hayY) {
+    const en = t => suma3(x3, esc3(y3, t));
+    linea3(en(d.tNeg), en(d.tPos), {
+      stroke: "var(--direccion)", "stroke-width": 1.5, "stroke-opacity": .45,
+    });
+    // marcas en los dos límites de factibilidad
+    const u = uni3(y3);
+    const perp = uni3(cruz3(u, mod3(cruz3(u, cam.e)) > 1e-6 ? cam.e : cam.r));
+    const marca = RADIO * 0.022;
+    for (const tb of [d.tNeg, d.tPos]) {
+      if (Math.abs(tb) < EPS) continue;
+      const q = en(tb);
+      linea3(resta3(q, esc3(perp, marca)), suma3(q, esc3(perp, marca)), {
+        stroke: "var(--direccion)", "stroke-width": 2, "stroke-opacity": .85,
+      });
+    }
+    const tDentro = Math.max(d.tNeg, Math.min(d.tPos, d.t));
+    if (Math.abs(tDentro) > EPS) {
+      linea3(x3, en(tDentro), {
+        stroke: "var(--direccion)", "stroke-width": 3.2, "stroke-linecap": "round",
+      });
+    }
+    if (d.t > d.tPos + EPS || d.t < d.tNeg - EPS) {
+      linea3(en(d.t > 0 ? d.tPos : d.tNeg), en(d.t), {
+        stroke: "var(--alerta)", "stroke-width": 2.8, "stroke-dasharray": "5 4",
+        "stroke-linecap": "round",
+      });
+    }
+    if (Math.abs(d.t) > EPS) {
+      const q = proy(en(d.t)), q0 = proy(x3);
+      const ang = Math.atan2(q[1] - q0[1], q[0] - q0[0]) * 180 / Math.PI;
+      capa.append(nodo("polygon", {
+        points: "0,0 -9,-4 -9,4",
+        fill: d.negs.length ? "var(--alerta)" : "var(--direccion)", "fill-opacity": .75,
+        transform: `translate(${q[0]},${q[1]}) rotate(${ang})`,
+      }));
+      capa.append(nodo("circle", {
+        cx: q[0], cy: q[1], r: 5.5, fill: "var(--superficie)",
+        stroke: d.negs.length ? "var(--alerta)" : "var(--direccion)", "stroke-width": 2.5,
+      }));
+    }
+  }
+
+  /* --- punto actual --- */
+  const q = proy(x3);
+  capa.append(nodo("circle", {
+    cx: q[0], cy: q[1], r: 6.5, fill: "var(--primario)",
+    stroke: "var(--superficie)", "stroke-width": 2,
+  }));
+  capa.append(nodo("text", {
+    x: q[0] + 15, y: q[1] - 12, "text-anchor": "start", "font-size": 12.5,
+    "font-weight": 600, fill: "var(--primario)", "font-family": "var(--f-dato)",
+  }, `x${sup(d.k)}`));
+}
+
+/* ============================================================
+   Girar la figura
+   ============================================================ */
+const arrastre = { activo: false, x: 0, y: 0, movido: false };
+
+function fijaAngulos(az, el, incl) {
+  AZ = ((az + 180) % 360 + 360) % 360 - 180;
+  EL = Math.max(-90, Math.min(90, el));
+  INCL = ((incl + 180) % 360 + 360) % 360 - 180;
+  actualizaCamara();
+  sincronizaCamara();
+  redibuja();
+}
+function sincronizaCamara() {
+  $("rango-giro").value = Math.round(AZ);
+  $("rango-elev").value = Math.round(EL);
+  $("rango-incl").value = Math.round(INCL);
+  $("val-giro").textContent = `${Math.round(AZ)}°`;
+  $("val-elev").textContent = `${Math.round(EL)}°`;
+  $("val-incl").textContent = `${Math.round(INCL)}°`;
+  $("rango-zoom").value = Math.round(zoomUsuario * 100);
+  $("val-zoom").textContent = `${Math.round(zoomUsuario * 100)} %`;
+}
+
+/* El puntero se captura solo cuando el arrastre arranca de verdad, no al
+   apretar: si se capturase antes, el clic acabaría en el propio lienzo y los
+   vértices dejarían de poder pulsarse. */
+svg.addEventListener("pointerdown", ev => {
+  arrastre.activo = true;
+  arrastre.movido = false;
+  arrastre.x = ev.clientX;
+  arrastre.y = ev.clientY;
+});
+svg.addEventListener("pointermove", ev => {
+  if (!arrastre.activo) return;
+  const dx = ev.clientX - arrastre.x, dy = ev.clientY - arrastre.y;
+  if (!arrastre.movido && Math.hypot(dx, dy) < 3) return;
+  if (!arrastre.movido) {
+    arrastre.movido = true;
+    svg.setPointerCapture(ev.pointerId);
+    svg.classList.add("girando");
+  }
+  arrastre.x = ev.clientX;
+  arrastre.y = ev.clientY;
+  // Arrastrar es agarrar la figura: al llevarla a la derecha gira hacia la
+  // derecha, y al tirar hacia abajo se inclina enseñando la tapa.
+  fijaAngulos(AZ - dx * 0.4, EL + dy * 0.4, INCL);
+});
+const sueltaArrastre = ev => {
+  if (!arrastre.activo) return;
+  arrastre.activo = false;
+  svg.classList.remove("girando");
+  if (ev && svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
+  // el aviso de «no ha sido un clic» se mantiene hasta el siguiente pointerdown
+};
+svg.addEventListener("pointerup", sueltaArrastre);
+svg.addEventListener("pointercancel", sueltaArrastre);
+svg.addEventListener("keydown", ev => {
+  const k = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[ev.key];
+  if (!k) return;
+  ev.preventDefault();
+  fijaAngulos(AZ + k[0], EL + k[1], INCL);
+});
+
+/* ============================================================
+   Panel
+   ============================================================ */
+const $ = id => document.getElementById(id);
+let ultimoD = null;                  // lo último que se derivó, para redibujar al girar
+
+function redibuja() {
+  dibujaEscena(ultimoD || deriva());
+}
+
+/** ¿Son independientes las columnas de las componentes no nulas? El conjunto
+ *  vacío lo es, así que x = 0 cuenta como solución linealmente independiente. */
+function rangoIndep(x) {
+  const idx = x.map((v, i) => (esCero(v) ? -1 : i)).filter(i => i >= 0);
+  return rango(idx.map(i => COLS[i])) === idx.length;
+}
+
+function chipsVector(destino, vals, resaltaCero) {
+  destino.textContent = "";
+  vals.forEach((v, i) => {
+    const d = document.createElement("div");
+    d.className = "comp" + (resaltaCero && esCero(v) ? " cero" : "") + (v < -1e-7 ? " neg" : "");
+    d.innerHTML = `<span class="et">${ET[i]}</span><span class="vl">${fmt(v)}</span>`;
+    destino.append(d);
+  });
+}
+
+/** Todo lo que se deduce del estado actual: una sola fuente para panel y figura. */
+function deriva() {
+  const x = estado.x;
+  const x3 = [x[0], x[1], x[2]];
+  const ceros = cerosDe(x);
+  const adm = admisible(ceros);
+  const indep = rangoIndep(x);
+  const y = adm.dim === 0 ? [0, 0, 0] : proyecta(estado.y, adm);
+  const yF = yCompleto(y);
+  const cy = yF.reduce((s, v, i) => s + C[i] * v, 0);
+  const hayY = mod3(y) > EPS;
+
+  // Test del cociente en los dos sentidos: hacia +y se anulan las componentes
+  // con y_i < 0; hacia −y, las de y_i > 0.
+  const cotas = yF.map((v, i) => {
+    if (v < -1e-9) return { i, v, sentido: 1, t: x[i] / -v };
+    if (v > 1e-9) return { i, v, sentido: -1, t: -x[i] / v };
+    return null;
+  }).filter(Boolean);
+  const cPos = cotas.filter(o => o.sentido > 0);
+  const cNeg = cotas.filter(o => o.sentido < 0);
+  const tPos = cPos.length ? Math.min(...cPos.map(o => o.t)) : 0;
+  const tNeg = cNeg.length ? Math.max(...cNeg.map(o => o.t)) : 0;
+
+  // Hasta dónde se deja llegar al punto: más allá de t⁺ o t⁻ ya no es factible,
+  // pero se permite salirse para verlo (el tramo de fuera se pinta en rojo). Si
+  // por un lado no se anula ninguna componente, la región es ilimitada en ese
+  // sentido y se llega hasta el borde de la ventana.
+  const alcPos = hayY ? alcance(x3, y) : 0;
+  const alcNeg = hayY ? alcance(x3, esc3(y, -1)) : 0;
+  const tSel = estado.t == null ? 0 : estado.t;
+  const topePos = cPos.length ? Math.min(Math.max(3 * tPos, tPos), alcPos) : alcPos;
+  const topeNeg = cNeg.length ? -Math.min(Math.max(-3 * tNeg, -tNeg), alcNeg) : -alcNeg;
+  const limPos = Math.max(topePos, Math.max(tSel, 0));
+  const limNeg = Math.min(topeNeg, Math.min(tSel, 0));
+
+  let t = estado.t == null ? tPos : estado.t;
+  t = hayY ? Math.max(limNeg, Math.min(limPos, t)) : 0;
+
+  const nuevo = x.map((v, i) => v + t * yF[i]).map(v => (esCero(v) ? 0 : v));
+  const negs = nuevo.map((v, i) => (v < -1e-7 ? i : -1)).filter(i => i >= 0);
+  const anulan = cotas.filter(o => Math.abs(o.t - t) < 1e-9).map(o => o.i);
+
+  return { x, x3, ceros, adm, indep, y, yF, cy, hayY, cotas, cPos, cNeg,
+           tPos, tNeg, limPos, limNeg, t, nuevo, negs, anulan,
+           hist: estado.hist, k: estado.k };
+}
+
+/** Apunta y desde donde estés hacia un punto del espacio, respetando las
+ *  componentes que ya están a cero (se proyecta sobre el subespacio admisible). */
+function apuntaHacia(p) {
+  const adm = admisible(cerosDe(estado.x));
+  if (adm.dim === 0) return;
+  const v = proyecta(resta3(p, [estado.x[0], estado.x[1], estado.x[2]]), adm);
+  if (mod3(v) < 1e-7) return;
+  estado.y = v;
+  estado.t = null;
+  pinta();
+}
+
+/** El vértice con mayor z, que es a donde apunta el botón del paso 2. */
+function mejorVertice() {
+  let mejor = null, mz = -Infinity;
+  for (const p of VERTICES) {
+    const z = dot3(P.c, p);
+    if (z > mz) { mz = z; mejor = p; }
+  }
+  return mejor;
+}
+
+/* ============================================================
+   El problema: edición de coeficientes y textos derivados
+   ============================================================ */
+
+/** ¿Está esta restricción tal y como viene en el ejemplo? De eso depende que su
+ *  explicación («montaje…») siga siendo cierta. */
+function filaDelEjemplo(i) {
+  const r = P.R[i], o = PROB_EJEMPLO.R[i];
+  return r.b === o.b && r.a.every((v, j) => v === o.a[j]);
+}
+
+const IDS_COEF = ["c0", "c1", "c2",
+  "a00", "a01", "a02", "b0", "a10", "a11", "a12", "b1", "a20", "a21", "a22", "b2"];
+const campoCoef = (id, v) =>
+  `<input type="number" step="any" inputmode="decimal" id="coef-${id}" value="${v}"`
+  + ` aria-label="coeficiente ${id}">`;
+
+function avisoCoef(texto) {
+  const d = $("aviso-coef");
+  d.innerHTML = texto
+    ? `<div class="veredicto aviso"><span class="icono">!</span><div>${texto}</div></div>`
+    : "";
+}
+
+/** Monta la rejilla de coeficientes con los valores vigentes. */
+function construyeEditor() {
+  const filas = [
+    `<tr><th>max z</th>${P.c.map((v, j) => `<td>${campoCoef("c" + j, v)}</td>`).join("")}`
+    + `<td class="rel"></td><td></td></tr>`,
+    ...P.R.map((r, i) =>
+      `<tr><th>R${i + 1}</th>`
+      + r.a.map((v, j) => `<td>${campoCoef(`a${i}${j}`, v)}</td>`).join("")
+      + `<td class="rel">≤</td><td>${campoCoef(`b${i}`, r.b)}</td></tr>`),
+  ];
+  $("editor-coef").innerHTML =
+    `<table class="coef-tabla"><thead><tr><th></th><th>x₁</th><th>x₂</th><th>x₃</th>`
+    + `<th></th><th>t. indep.</th></tr></thead><tbody>${filas.join("")}</tbody></table>`;
+  for (const id of IDS_COEF) {
+    const el = $(`coef-${id}`);
+    el.addEventListener("change", editaCoeficientes);
+    el.addEventListener("keydown", e => { if (e.key === "Enter") editaCoeficientes(); });
+  }
+}
+
+/** Lee la rejilla, valida y aplica. */
+function editaCoeficientes() {
+  const lee = id => parseFloat(String($(`coef-${id}`).value).replace(",", "."));
+  const nuevo = clonaProblema(P);
+  nuevo.c = [lee("c0"), lee("c1"), lee("c2")];
+  nuevo.R = P.R.map((r, i) => Object.assign(clonaProblema(r), {
+    a: [lee(`a${i}0`), lee(`a${i}1`), lee(`a${i}2`)], b: lee(`b${i}`),
+  }));
+  const todos = [...nuevo.c, ...nuevo.R.flatMap(r => [...r.a, r.b])];
+  if (todos.some(v => !Number.isFinite(v))) {
+    return avisoCoef("Hay algún hueco sin número: el problema se queda como estaba.");
+  }
+  const iNeg = nuevo.R.findIndex(r => r.b < 0);
+  if (iNeg >= 0) {
+    return avisoCoef(`El término independiente de R${iNeg + 1} es negativo. Con b &lt; 0 el origen
+      deja de ser factible y la forma estándar ya no arranca con h = b ≥ 0. Pon b ≥ 0, o
+      multiplica la restricción por −1 y cámbiale el sentido antes de meterla.`);
+  }
+  avisoCoef("");
+  aplicaProblema(nuevo);
+}
+
+/** Vuelca el problema vigente en las tablas y en los textos que lo citan. */
+function pintaModelo() {
+  const ej = esElEjemplo();
+  $("relato").textContent = ej ? PROB_EJEMPLO.relato : "";
+  $("relato").hidden = !ej;
+  $("leyenda-z").textContent = `plano z = ${expresion(P.c)}`;
+
+  $("tabla-modelo").innerHTML = [
+    `<tr><th>max</th><td class="expr">z = ${expresion(P.c)}</td>`
+    + `<td>${ej ? PROB_EJEMPLO.cNota : "Función objetivo"}</td></tr>`,
+    ...P.R.map((r, i) =>
+      `<tr><th>${i === 0 ? "s.a." : ""}</th>`
+      + `<td class="expr">${expresion(r.a)} ≤ ${num(r.b)}</td>`
+      + `<td>${filaDelEjemplo(i) ? PROB_EJEMPLO.R[i].nota : `Restricción R${i + 1}`}</td></tr>`),
+    `<tr><th></th><td class="expr">${VAR.join(", ")} ≥ 0</td><td>No negatividad</td></tr>`,
+  ].join("");
+
+  $("tabla-estandar").innerHTML = [
+    `<tr><th>max</th><td class="expr">z = ${expresion(P.c)}</td>`
+    + `<td>Las holguras no entran en la función objetivo</td></tr>`,
+    ...P.R.map((r, i) =>
+      `<tr><th>R${i + 1}</th>`
+      + `<td class="expr">${expresion([...r.a, 1], [...VAR, ET[3 + i]])} = ${num(r.b)}</td>`
+      + `<td>${filaDelEjemplo(i) ? PROB_EJEMPLO.R[i].hNota
+                                 : `${ET[3 + i]} = lo que le sobra a R${i + 1}`}</td></tr>`),
+    `<tr><th></th><td class="expr">${ET.join(", ")} ≥ 0</td><td>No negatividad</td></tr>`,
+  ].join("");
+
+  const hs = P.R.map((r, i) => {
+    const resto = expresion(esc3(r.a, -1));
+    return `${ET[3 + i]} = ${esCero(r.b) ? resto : `${num(r.b)} ${resto.startsWith("−")
+      ? resto : "+ " + resto}`}`;
+  });
+  $("parrafo-holguras").innerHTML = `En el espacio (x₁, x₂, x₃) las holguras quedan determinadas:
+    ${hs.join(", ")}. Por eso cualquier punto del espacio cumple Ax = b, y ser factible es estar
+    dentro del poliedro.`;
+
+  // --- Paso 0: la formulación, al lado de la figura ---
+  $("form-problema").textContent = [
+    `max   z = ${expresion(P.c)}`,
+    ...P.R.map((r, i) =>
+      `${i === 0 ? "s.a." : "    "}  R${i + 1}: ${expresion(r.a)} ≤ ${num(r.b)}`),
+    `      ${VAR.join(", ")} ≥ 0`,
+  ].join("\n");
+  $("form-estandar").textContent = [
+    ...P.R.map((r, i) =>
+      `R${i + 1}: ${expresion([...r.a, 1], [...VAR, ET[3 + i]])} = ${num(r.b)}`),
+    `    ${ET.join(", ")} ≥ 0`,
+  ].join("\n");
+
+  const dg = diagnostico();
+  const comoRayo = d => `(${d.map(num).join(", ")})`;
+  $("pista-problema").textContent = dg.zIlimitada ? "sin óptimo finito"
+    : dg.regionIlimitada ? "región no acotada" : "región acotada";
+  $("diag-problema").innerHTML = dg.zIlimitada
+    ? `<div class="veredicto aviso"><span class="icono">∞</span><div>
+         <strong>Problema no acotado.</strong> Desde cualquier punto factible se puede caminar
+         indefinidamente en la dirección d = ${comoRayo(dg.rayo)}, porque d ≥ 0 y A·d ≤ 0, y además
+         c·d = ${num(dg.valor)} &gt; 0, así que z crece sin límite. No hay óptimo finito: los pasos
+         siguen siendo válidos y el teorema fundamental se cumple, pero el método no acabará en un
+         vértice óptimo porque no existe. En el paso 3 aparece como t⁺ = ∞, y en la figura el
+         poliedro se corta con la ventana (línea discontinua).</div></div>`
+    : dg.regionIlimitada
+    ? `<div class="veredicto"><span class="icono">·</span><div>
+         <strong>Región no acotada, pero z no se escapa.</strong> Se puede caminar sin fin en la
+         dirección d = ${comoRayo(dg.rayo)}, pero ahí c·d = ${num(dg.valor)} ≤ 0, así que z no
+         mejora: el máximo se sigue alcanzando en un vértice. En la figura, el poliedro se corta
+         con la ventana (línea discontinua).</div></div>`
+    : `<div class="veredicto fin"><span class="icono">✓</span><div>
+         <strong>Región acotada y no vacía.</strong> El máximo se alcanza en alguno de los
+         ${VERTICES.length} vértices del poliedro, que son justo las soluciones factibles
+         linealmente independientes.</div></div>`;
+
+  $("texto-x0").textContent = ej
+    ? "La del ejemplo es un punto interior del poliedro: ninguna componente vale 0, así que las "
+      + "seis columnas de A son linealmente dependientes. Hacen falta tres pasos para llegar a un "
+      + "vértice, uno por cada componente que hay que anular."
+    : "De partida se toma el centro del poliedro, que es interior: ninguna componente vale 0, "
+      + "así que las seis columnas de A son linealmente dependientes.";
+  $("btn-x0-ejemplo").disabled = !ej;
+}
+
+/** La tabla de vértices, ordenada por z: es la lista de candidatos a óptimo. */
+function pintaVertices() {
+  const tb = $("cuerpo-vertices");
+  tb.textContent = "";
+  const orden = VERTICES.slice().sort((a, b) => dot3(P.c, b) - dot3(P.c, a));
+  if (!orden.length) {
+    tb.innerHTML = `<tr><td colspan="5" style="text-align:left">El poliedro no tiene vértices
+      dentro de la ventana.</td></tr>`;
+    return;
+  }
+  orden.forEach((p, i) => {
+    const tr = document.createElement("tr");
+    tr.className = "pulsable";
+    tr.innerHTML = `<td>v${i + 1}${i === 0 ? " ★" : ""}</td>`
+      + p.map(v => `<td>${fmt(v)}</td>`).join("")
+      + `<td>${fmt(dot3(P.c, p))}</td>`;
+    tr.title = "Apuntar y hacia este vértice";
+    tr.addEventListener("click", () => apuntaHacia(p));
+    tb.append(tr);
+  });
+}
+
+/** Los tres campos de x⁰, con su valor vigente. */
+function construyeX0(x3) {
+  const c = $("controles-x0");
+  c.textContent = "";
+  VAR.forEach((v, j) => {
+    c.append(campoNum(v, redondea(x3[j]), () => {}, `x0-${j}`));
+  });
+}
+const ponX0Campos = x3 => VAR.forEach((_, j) => { $(`x0-${j}`).value = redondea(x3[j]); });
+const redondea = v => Math.round(v * 1000) / 1000;
+
+/** El x⁰ con el que arranca cada problema: el del ejemplo, o el centro del
+ *  poliedro, que por convexidad es factible y normalmente interior. */
+function x0Inicial() {
+  if (esElEjemplo()) return PROB_EJEMPLO.x0.slice();
+  return centroPoliedro();
+}
+function centroPoliedro() {
+  // Se promedian los vértices del sólido ya recortado a la ventana, no los del
+  // poliedro entero: si la región es ilimitada, los vértices acotados están
+  // todos en una misma cara y su centro caería en el borde, que es justo lo que
+  // no se quiere como punto de partida.
+  const ps = SOLIDO.pts.length ? SOLIDO.pts : VERTICES;
+  if (!ps.length) return [0, 0, 0];
+  return centroide(ps).map(v => Math.max(v, 0));
+}
+
+/** Rehace todo lo que depende de los coeficientes y vuelve a empezar. */
+function aplicaProblema(nuevo) {
+  P = clonaProblema(nuevo);
+  const ident = P.R.map((_, i) => P.R.map((__, j) => (i === j ? 1 : 0)));
+  COLS = [...VAR.map((_, j) => P.R.map(r => r.a[j])), ...ident];
+  C = [...P.c, ...P.R.map(() => 0)];
+  DIRFILA = [...EJES.map(e => e.slice()), ...P.R.map(r => esc3(r.a, -1))];
+  FRONTERA = [
+    ...VAR.map(v => `estás sobre el plano ${v} = 0`),
+    ...P.R.map((r, i) => `estás sobre la cara R${i + 1}: `
+      + (filaDelEjemplo(i) ? `${PROB_EJEMPLO.R[i].frontera}, ` : "")
+      + `${expresion(r.a)} = ${num(r.b)}`),
+  ];
+
+  // La ventana se ajusta al poliedro; si la región es ilimitada, se le da un
+  // tamaño razonable y la figura se corta contra ella.
+  const v = verticesReales();
+  VERTICES = v.pts;
+  const maxc = Math.max(0, ...VERTICES.flat());
+  LADO = Math.max(1.18 * maxc, v.ilimitado ? 12 : 4);
+  SOLIDO = geometria(semiespacios(LADO));
+  calculaExtension();
+  recalculaVista();
+  actualizaCamara();
+
+  construyeEditor();
+  pintaModelo();
+  pintaVertices();
+  const q = x0Inicial();
+  construyeX0(q);
+  sincronizaCamara();
+  reinicia(q);
+}
+
+function pinta() {
+  const d = deriva();
+  ultimoD = d;
+  const { x, ceros, adm, indep, y, yF, cy, hayY, cPos, cNeg,
+          tPos, tNeg, limPos, limNeg, t, nuevo, negs, anulan } = d;
+  estado.y = y;
+
+  /* ---------- Paso 1 ---------- */
+  $("et-xk").textContent = "x" + sup(estado.k);
+  chipsVector($("vec-x"), x, true);
+  $("calc-z").textContent =
+    `z${sup(estado.k)} = c·x${sup(estado.k)} = ${combinacion(P.c, d.x3, fmt)}`
+    + ` = ${fmt(zDe(x))}`;
+
+  const pos = posicionDe(x);
+  $("pista-estado").textContent = pos === "interior" ? "punto interior" : pos;
+
+  const nNo = 6 - ceros.length;
+  const detalle = ceros.length
+    ? ceros.map(i => `<strong>${ET[i]} = 0</strong> → ${FRONTERA[i]}`).join("<br>")
+    : "Ninguna componente se anula, así que las seis columnas de A entran en el análisis.";
+  $("veredicto-dep").innerHTML = indep
+    ? `<div class="veredicto fin"><span class="icono">✓</span><div>
+         <strong>Sí: solución linealmente independiente y factible.</strong><br>
+         Las ${nNo} columnas de las componentes no nulas son independientes (rango ${nNo}),
+         y el punto es un vértice del poliedro. El procedimiento termina aquí.<br>${detalle}
+       </div></div>`
+    : `<div class="veredicto"><span class="icono">≠</span><div>
+         <strong>No: es linealmente dependiente.</strong><br>
+         Hay ${nNo} componentes no nulas y sus columnas viven en ℝ³, con rango
+         ${rango(x.map((v, i) => (esCero(v) ? null : COLS[i])).filter(Boolean))}: como
+         ${nNo} &gt; 3 no pueden ser independientes. Existe, por tanto, un y ≠ 0 con Ay = 0.<br>${detalle}
+       </div></div>`;
+
+  /* ---------- Paso 2 ---------- */
+  $("tarjeta-y").classList.toggle("inactiva", indep);
+  $("pista-y").textContent = adm.dim === 0 ? "sin grados de libertad"
+    : `${adm.dim} grado${adm.dim > 1 ? "s" : ""} de libertad`;
+
+  $("texto-admisible").innerHTML = indep
+    ? "No hace falta: ya estás en una solución linealmente independiente."
+    : adm.dim === 3
+      ? "Como ninguna componente vale 0, puedes moverte en cualquier dirección del espacio. "
+        + "Escribe y₁, y₂ e y₃, o pulsa un vértice de la figura para apuntar hacia él."
+      : `Como ${ceros.map(i => ET[i] + " = 0").join(" y ")}, la condición «y<sub>i</sub> = 0 si `
+        + `x<sub>i</sub> = 0» obliga a que ${ceros.map(i => "y" + SUB[i] + " = 0").join(" y ")}. `
+        + (adm.dim === 2
+            ? "Solo queda moverse dentro de la cara activa: un plano, con dos grados de libertad."
+            : "Solo queda moverse a lo largo de la arista activa: la dirección está fijada salvo "
+              + "el múltiplo λ que elijas.");
+
+  const ctr = $("controles-y");
+  ctr.textContent = "";
+  if (!indep && adm.dim === 3) {
+    YVAR.forEach((et, j) => ctr.append(campoNum(et, redondea(y[j]), v => {
+      const nv = estado.y.slice(); nv[j] = v;
+      estado.y = nv; estado.t = null; pinta();
+    }, `campo-y${j}`)));
+  } else if (!indep && adm.dim >= 1) {
+    const lam = lambdas(y, adm);
+    adm.base.forEach((dBase, j) => {
+      ctr.append(campoNum(adm.dim === 1 ? "λ" : `λ${SUB[j]}`, redondea(lam[j]), v => {
+        const nl = lam.slice(); nl[j] = v;
+        estado.y = nl.reduce((s, c2, i2) => suma3(s, esc3(adm.base[i2], c2)), [0, 0, 0]);
+        estado.t = null; pinta();
+      }, `campo-lambda${j}`));
+    });
+    const info = document.createElement("div");
+    info.className = "nota";
+    info.innerHTML = adm.base.map((dBase, j) =>
+      `d${adm.dim === 1 ? "" : SUB[j]} = (${dBase.map(num).join(", ")})`).join(" · ")
+      + ` · y = ${adm.base.map((_, j) => `λ${adm.dim === 1 ? "" : SUB[j]}·d${adm.dim === 1 ? "" : SUB[j]}`).join(" + ")}`;
+    ctr.append(info);
+  }
+
+  $("btn-y-signo").disabled = indep || !hayY;
+  $("btn-y-pendiente").disabled = indep || adm.dim === 0;
+  $("btn-y-vertice").disabled = indep || adm.dim === 0 || !mejorVertice();
+
+  chipsVector($("vec-y"), yF, false);
+  $("nota-ay").innerHTML = `y₄, y₅ e y₆ salen de resolver Ay = 0: `
+    + P.R.map((r, i) => `y${SUB[3 + i]} = ${expresion(esc3(r.a, -1), YVAR)}`).join(", ")
+    + ". Así, cualquier y que construyas cumple A(x + t·y) = b, y solo hay que vigilar x ≥ 0.";
+  $("calc-cy").textContent = `c·y = ${combinacion(P.c, [y[0], y[1], y[2]], num)} = ${num(cy)}`;
+  $("calc-cy").className = "formula " + (cy < -EPS ? "alerta" : "verde");
+
+  let vY = "";
+  if (!indep && !hayY) {
+    vY = `<div class="veredicto aviso"><span class="icono">!</span><div>
+            Con y = 0 no te mueves. Elige una dirección.</div></div>`;
+  } else if (!indep && cy < -EPS) {
+    vY = `<div class="veredicto aviso"><span class="icono">!</span><div>
+            <strong>c·y = ${num(cy)} &lt; 0:</strong> avanzar en esta dirección empeoraría z.
+            El teorema exige c·y ≥ 0, y basta con cambiar el signo de y (si Ay = 0, también
+            A(−y) = 0).</div></div>`;
+  } else if (!indep && Math.abs(cy) < 1e-7) {
+    vY = `<div class="veredicto"><span class="icono">=</span><div>
+            <strong>c·y = 0:</strong> dirección válida; z no cambiará. Te mueves dentro del plano
+            de nivel que se ve en verde. El teorema solo pide una solución «no peor».</div></div>`;
+  } else if (!indep) {
+    vY = `<div class="veredicto fin"><span class="icono">✓</span><div>
+            <strong>c·y = ${num(cy)} &gt; 0:</strong> al avanzar, z mejora en t·c·y.</div></div>`;
+  }
+  $("veredicto-y").innerHTML = vY;
+
+  /* ---------- Paso 3 ---------- */
+  const pasoTActivo = !indep && hayY;
+  $("tarjeta-t").classList.toggle("inactiva", !pasoTActivo);
+  $("pista-t").textContent = pasoTActivo
+    ? `t entre ${cNeg.length ? fmt(tNeg) : "−∞"} y ${cPos.length ? fmt(tPos) : "∞"}`
+    : indep ? "procedimiento terminado" : "elige antes una dirección";
+
+  const fc = $("filas-cociente");
+  fc.textContent = "";
+  const cotas = [...cPos, ...cNeg];
+  if (!cotas.length) {
+    const aviso = document.createElement("div");
+    aviso.className = "nota";
+    aviso.textContent = hayY
+      ? "Ninguna componente se anula en esta dirección."
+      : "Elige una dirección para ver el test.";
+    fc.append(aviso);
+  }
+  let ladoPrevio = null;
+  for (const o of cotas) {
+    if (o.sentido !== ladoPrevio) {
+      ladoPrevio = o.sentido;
+      const r = document.createElement("div");
+      r.className = "rotulo-lado";
+      r.textContent = o.sentido > 0 ? "Avanzando, t > 0" : "Retrocediendo, t < 0";
+      fc.append(r);
+    }
+    const esLimite = Math.abs(o.t - (o.sentido > 0 ? tPos : tNeg)) < 1e-9;
+    const q = cociente(o.sentido > 0 ? x[o.i] : -x[o.i], o.sentido > 0 ? -o.v : o.v, o.t);
+    const esElegida = Math.abs(o.t - t) < 1e-9;
+    const f = document.createElement("div");
+    f.className = "fila pulsable" + (esLimite ? " marcada" : "") + (esElegida ? " elegida" : "");
+    f.innerHTML = `<span class="k">${ET[o.i]} se anula en t = ${q.txt}`
+      + `${esLimite ? (o.sentido > 0 ? " · límite t⁺" : " · límite t⁻") : ""}</span>`
+      + `<span class="v">${q.exacto ? "" : "≈ "}${fmt(o.t)}</span>`;
+    f.tabIndex = 0;
+    f.setAttribute("role", "button");
+    f.title = `Llevar el paso a t = ${fmt(o.t)}, donde se anula ${ET[o.i]}`;
+    const tomar = () => { estado.t = o.t; pinta(); };
+    f.addEventListener("click", tomar);
+    f.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tomar(); }
+    });
+    fc.append(f);
+  }
+  const quienPos = cPos.filter(o => Math.abs(o.t - tPos) < 1e-9).map(o => ET[o.i]).join(" y ");
+  const quienNeg = cNeg.filter(o => Math.abs(o.t - tNeg) < 1e-9).map(o => ET[o.i]).join(" y ");
+  $("calc-t").textContent = pasoTActivo
+    ? `t⁺ = ${cPos.length ? `${fmt(tPos)}  (se anula ${quienPos})` : "∞  (región ilimitada)"}`
+      + `      t⁻ = ${cNeg.length ? `${fmt(tNeg)}  (se anula ${quienNeg})` : "−∞  (región ilimitada)"}`
+    : "t = —";
+
+  const recorrido = limPos - limNeg;
+  const rt = $("rango-t");
+  rt.value = recorrido > EPS ? Math.round(1000 * (t - limNeg) / recorrido) : 500;
+  rt.disabled = !pasoTActivo;
+  rt.classList.toggle("fuera", negs.length > 0);
+  $("val-t").textContent = pasoTActivo ? fmt(t) : "—";
+  $("val-znuevo").textContent = pasoTActivo
+    ? `${fmt(zDe(x))} + (${num(t)})·(${num(cy)}) = ${fmt(zDe(nuevo))}` : "—";
+  chipsVector($("vec-nuevo"), nuevo, true);
+
+  let vT = "";
+  if (!pasoTActivo) {
+    vT = "";
+  } else if (negs.length) {
+    vT = `<div class="veredicto aviso"><span class="icono">!</span><div>
+            <strong>Fuera de la región de factibilidad.</strong> Con t = ${fmt(t)} quedan negativas
+            ${negs.map(i => `${ET[i]} = ${fmt(nuevo[i])}`).join(", ")}, así que x + t·y cumple
+            Ax = b pero no x ≥ 0. En la figura, el tramo que se sale va en rojo: por eso el paso
+            se detiene en el primer cociente.</div></div>`;
+  } else if (!cPos.length && cy > EPS && t > EPS) {
+    vT = `<div class="veredicto aviso"><span class="icono">∞</span><div>
+            <strong>Por aquí el problema no está acotado.</strong> Avanzando en el sentido de y no
+            se anula ninguna componente (y ≥ 0 y A·y ≤ 0), y c·y = ${num(cy)} &gt; 0: puedes crecer
+            cuanto quieras y z crece contigo. El test del cociente no tiene mínimo, así que este
+            paso no termina en un vértice; el deslizador solo llega al borde de la ventana.</div></div>`;
+  } else if (anulan.length) {
+    const quedan = nuevo.filter(v => !esCero(v)).length;
+    vT = `<div class="veredicto fin"><span class="icono">✓</span><div>
+            Con t = ${fmt(t)} se anula ${anulan.map(i => ET[i]).join(" y ")}, y el número de
+            componentes no nulas baja a ${quedan}. ${quedan > 3
+              ? "Todavía son más de 3, así que harán falta más pasos."
+              : "Con 3 o menos ya puede ser un vértice: lo dice el paso 1."}</div></div>`;
+  } else if (Math.abs(t) > EPS) {
+    vT = `<div class="veredicto"><span class="icono">·</span><div>
+            Con t = ${fmt(t)} no se anula ninguna componente: x + t·y seguiría siendo linealmente
+            dependiente. El teorema agota el paso hasta el primer cociente.</div></div>`;
+  }
+  const dz = zDe(nuevo) - zDe(x);
+  if (pasoTActivo && !negs.length && dz < -1e-7) {
+    vT += `<div class="veredicto aviso" style="margin-top:.45rem"><span class="icono">↓</span><div>
+             z empeora en ${fmt(-dz)}. El teorema pide c·y ≥ 0 con t > 0: para mejorar, cambia el
+             signo de y o toma el paso al otro lado.</div></div>`;
+  }
+  $("veredicto-t").innerHTML = vT;
+
+  $("btn-avanzar").disabled = !pasoTActivo || Math.abs(t) <= EPS || negs.length > 0;
+  $("btn-tpos").disabled = !pasoTActivo || tPos <= EPS;
+  $("btn-tneg").disabled = !pasoTActivo || tNeg >= -EPS;
+  $("btn-tcero").disabled = !pasoTActivo;
+  $("btn-avanzar").textContent = "Avanzar a x" + sup(estado.k + 1);
+
+  /* ---------- Historial ---------- */
+  const tb = $("cuerpo-historial");
+  tb.textContent = "";
+  [...estado.hist.map(h => h.x), x].forEach((xs, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>x${sup(i)}</td>` + xs.map(v => `<td>${fmt(v)}</td>`).join("")
+      + `<td>${fmt(zDe(xs))}</td><td style="text-align:left">${posicionDe(xs)}</td>`;
+    tb.append(tr);
+  });
+
+  dibujaEscena(d);
+}
+
+function campoNum(etiqueta, valor, alCambiar, id) {
+  const w = document.createElement("div");
+  w.className = "campo";
+  w.innerHTML = `<label for="${id}">${etiqueta}</label>`;
+  const inp = document.createElement("input");
+  inp.type = "number"; inp.step = "any"; inp.id = id; inp.value = valor;
+  inp.addEventListener("change", () => {
+    const v = parseFloat(String(inp.value).replace(",", "."));
+    alCambiar(Number.isFinite(v) ? v : 0);
+  });
+  w.append(inp);
+  return w;
+}
+
+/* ============================================================
+   Botones y mandos
+   ============================================================ */
+$("rango-t").addEventListener("input", e => {
+  const d = deriva();
+  const recorrido = d.limPos - d.limNeg;
+  estado.t = recorrido > EPS ? d.limNeg + (+e.target.value / 1000) * recorrido : 0;
+  pinta();
+});
+$("btn-tpos").addEventListener("click", () => { estado.t = deriva().tPos; pinta(); });
+$("btn-tneg").addEventListener("click", () => { estado.t = deriva().tNeg; pinta(); });
+$("btn-tcero").addEventListener("click", () => { estado.t = 0; pinta(); });
+$("btn-y-signo").addEventListener("click", () => {
+  estado.y = esc3(estado.y, -1);
+  estado.t = null;
+  pinta();
+});
+$("btn-y-pendiente").addEventListener("click", () => {
+  estado.y = yDeArranque(estado.x);
+  estado.t = null;
+  pinta();
+});
+$("btn-y-vertice").addEventListener("click", () => {
+  const v = mejorVertice();
+  if (v) apuntaHacia(v);
+});
+$("btn-avanzar").addEventListener("click", () => {
+  const d = deriva();
+  if (d.negs.length || Math.abs(d.t) <= EPS) return;
+  estado.hist.push({ x: d.x.slice(), y: d.y.slice(), t: d.t, z: zDe(d.x) });
+  estado.x = d.nuevo;
+  estado.k += 1;
+  estado.t = null;
+  const adm = admisible(cerosDe(d.nuevo));
+  estado.y = adm.dim === 0 ? [0, 0, 0] : proyecta(estado.y, adm);
+  if (mod3(estado.y) < EPS) estado.y = yDeArranque(estado.x);
+  pinta();
+});
+$("sel-dec").addEventListener("change", e => { DEC = +e.target.value; pintaModelo(); pintaVertices(); pinta(); });
+
+/* --- x⁰ --- */
+function avisoX0(texto) {
+  $("aviso-x0").innerHTML = texto
+    ? `<div class="veredicto aviso"><span class="icono">!</span><div>${texto}</div></div>`
+    : "";
+}
+$("btn-x0-usar").addEventListener("click", () => {
+  const q = VAR.map((_, j) => parseFloat(String($(`x0-${j}`).value).replace(",", ".")));
+  if (q.some(v => !Number.isFinite(v))) {
+    return avisoX0("Hay algún hueco sin número.");
+  }
+  if (!dentroRegion(completa(q))) {
+    return avisoX0(`El punto (${q.map(num).join(", ")}) no es factible: se sale del poliedro.
+      Prueba con el centro, o con un punto que cumpla todas las restricciones.`);
+  }
+  avisoX0("");
+  reinicia(q);
+});
+$("btn-x0-centro").addEventListener("click", () => {
+  avisoX0("");
+  const q = centroPoliedro();
+  ponX0Campos(q);
+  reinicia(q);
+});
+$("btn-x0-ejemplo").addEventListener("click", () => {
+  avisoX0("");
+  const q = PROB_EJEMPLO.x0.slice();
+  ponX0Campos(q);
+  reinicia(q);
+});
+$("btn-reiniciar").addEventListener("click", () => {
+  avisoX0("");
+  const h0 = estado.hist.length ? estado.hist[0].x : estado.x;
+  reinicia([h0[0], h0[1], h0[2]]);
+});
+$("btn-prob-ejemplo").addEventListener("click", () => {
+  avisoCoef("");
+  avisoX0("");
+  aplicaProblema(PROB_EJEMPLO);
+});
+
+/* --- cámara --- */
+$("rango-giro").addEventListener("input", e => fijaAngulos(+e.target.value, EL, INCL));
+$("rango-elev").addEventListener("input", e => fijaAngulos(AZ, +e.target.value, INCL));
+$("rango-incl").addEventListener("input", e => fijaAngulos(AZ, EL, +e.target.value));
+$("rango-zoom").addEventListener("input", e => {
+  zoomUsuario = +e.target.value / 100;
+  recalculaVista();
+  sincronizaCamara();
+  redibuja();
+});
+$("btn-vista-iso").addEventListener("click", () => fijaAngulos(38, 24, 0));
+$("btn-vista-12").addEventListener("click", () => fijaAngulos(-90, 90, 0));
+$("btn-vista-13").addEventListener("click", () => fijaAngulos(-90, 0, 0));
+$("btn-vista-23").addEventListener("click", () => fijaAngulos(0, 0, 0));
+
+/* Giro automático: ayuda a leer la profundidad, que en una figura quieta se
+   adivina mal. Se para en cuanto alguien arrastra. */
+let animando = null;
+$("chk-girar").addEventListener("change", e => {
+  if (animando) { cancelAnimationFrame(animando); animando = null; }
+  if (!e.target.checked) return;
+  const paso = () => {
+    if (!$("chk-girar").checked) { animando = null; return; }
+    if (!arrastre.activo) fijaAngulos(AZ + 0.3, EL, INCL);
+    animando = requestAnimationFrame(paso);
+  };
+  animando = requestAnimationFrame(paso);
+});
+
+/* La presentación arranca plegada en pantallas estrechas, y recuerda la última
+   decisión de quien lee (si el navegador deja guardarla). */
+(function pliegueIntro() {
+  const d = $("intro");
+  const estrecha = typeof window.matchMedia === "function"
+    && window.matchMedia("(max-width: 980px)").matches;
+  let guardado = null;
+  try { guardado = localStorage.getItem("intro3d-abierta"); } catch (e) { /* sin permiso */ }
+  d.open = guardado === null ? !estrecha : guardado === "1";
+  d.addEventListener("toggle", () => {
+    try { localStorage.setItem("intro3d-abierta", d.open ? "1" : "0"); } catch (e) { /* sin permiso */ }
+  });
+})();
+
+aplicaProblema(PROB_EJEMPLO);
+</script>
+</body>
+</html>
