@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Álvaro García Sánchez · UPM</title>
 <meta name="claude:search" content="Web profesional académica de un profesor de la Universidad Politécnica de Madrid. Cabecera con foto de auditorio y pestañas para publicaciones filtrables, proyectos, equipo, docencia, charlas, Baobab AI y descargas. Bilingüe español e inglés. Similar a una web personal de investigador o portfolio académico.">
-<meta name="description" content="Profesor Titular de la Universidad Politécnica de Madrid. Optimización, simulación e inteligencia artificial para la toma de decisiones. Socio fundador de Baobab AI.">
+<meta name="description" content="Profesor Titular de la Universidad Politécnica de Madrid: docencia, investigación y transferencia en optimización, simulación e inteligencia artificial para la toma de decisiones. Fundador de Baobab AI.">
 <meta property="og:title" content="Álvaro García Sánchez · UPM">
 <meta property="og:description" content="Optimización, simulación e IA para la toma de decisiones en operaciones, logística, energía y cadena de suministro.">
 <meta property="og:image" content="og.jpg">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=20261216">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f1b2d'/><text x='32' y='42' font-family='Georgia' font-size='28' fill='%23f28c28' text-anchor='middle'>AG</text></svg>">
 </head>
 <body>
@@ -26,7 +26,7 @@
     <p class="kicker" data-i18n="kicker">Universidad Politécnica de Madrid · Baobab AI</p>
     <h1>Álvaro García Sánchez</h1>
     <p class="role" data-i18n="role">Profesor Titular de Universidad · Investigador principal del grupo IOL (Ingeniería de Organización y Logística) · Socio fundador de Baobab AI</p>
-    <p class="tagline" data-i18n="tagline">Optimización, simulación e inteligencia artificial aplicadas a la toma de decisiones en operaciones, logística, energía y cadena de suministro.</p>
+    <p class="tagline" data-i18n="tagline">Enseño, investigo y aplico en la empresa optimización, simulación e inteligencia artificial para tomar mejores decisiones en operaciones, logística, energía y cadena de suministro.</p>
     <nav class="profiles">
       <a href="mailto:alvaro.garcia@upm.es">alvaro.garcia@upm.es</a>
       <a href="https://orcid.org/0000-0001-5774-1430">ORCID</a>
@@ -53,20 +53,58 @@
 <main>
 
 <section id="inicio" class="panel">
-  <p class="lead" data-i18n="about">Soy ingeniero industrial y doctor por la UPM. Combino la universidad —docencia, dirección de tesis y proyectos de investigación— con la transferencia a empresa a través de Baobab AI, una spin-off de la UPM especializada en <em>Decision AI</em>.</p>
-  <h2 data-i18n="h_research">Qué investigo</h2>
+  <p class="lead" data-i18n="about">Soy ingeniero industrial y doctor por la UPM. Mi trabajo se mueve entre tres mundos que se alimentan entre sí: el aula, la investigación y la empresa. Lo que aprendo resolviendo problemas reales con Baobab AI vuelve a clase y a los proyectos de investigación, y al revés.</p>
+
+  <div class="facets">
+    <article class="facet f-teach">
+      <span class="eyebrow" data-i18n="f1k">Docencia</span>
+      <h3 data-i18n="f1t">Enseñar a decidir con modelos</h3>
+      <p data-i18n="f1">Más de veinte años enseñando optimización, simulación, organización de la producción y cadena de suministro en la UPM y la Universidad Carlos III, del grado al doctorado.</p>
+      <ul class="facts">
+        <li><b data-stat="hours">—</b> <span data-i18n="f1a">horas de clase impartidas desde 2002</span></li>
+        <li><b data-stat="degrees">—</b> <span data-i18n="f1b">titulaciones de grado, máster y doctorado (<span data-stat="courses"></span> asignaturas distintas)</span></li>
+        <li><b data-stat="materials">—</b> <span data-i18n="f1c">materiales docentes propios: apuntes, transparencias, casos y ejercicios resueltos</span></li>
+        <li><b data-stat="videos">—</b> <span data-i18n="f1d">vídeos docentes en YouTube</span></li>
+      </ul>
+      <div class="go"><a href="#docencia" data-i18n="f1l1">Asignaturas y vídeos →</a><a href="#descargas" data-i18n="f1l2">Descargas →</a></div>
+    </article>
+
+    <article class="facet f-res">
+      <span class="eyebrow" data-i18n="f2k">Investigación</span>
+      <h3 data-i18n="f2t">Optimización e IA para decisiones complejas</h3>
+      <p data-i18n="f2">Investigador principal del grupo IOL (Ingeniería de Organización y Logística). Optimización, aprendizaje por refuerzo y simulación aplicados a energía, logística e industria.</p>
+      <ul class="facts">
+        <li><b id="n-pubs">—</b> <span data-i18n="f2a">publicaciones (ESWA, SoftwareX, CEJOR…)</span></li>
+        <li><b data-stat="theses">—</b> <span data-i18n="f2b">tesis doctorales dirigidas (<span data-stat="thesesDone"></span> defendidas y <span id="n-phd"></span> en curso)</span></li>
+        <li><b data-stat="competitive">—</b> <span data-i18n="f2c">proyectos competitivos europeos y nacionales (RFCS, Plan Estatal, CYTED…)</span></li>
+      </ul>
+      <div class="go"><a href="#publicaciones" data-i18n="f2l1">Publicaciones →</a><a href="#proyectos" data-i18n="f2l2">Proyectos →</a><a href="#equipo" data-i18n="f2l3">Equipo →</a></div>
+    </article>
+
+    <article class="facet f-pro">
+      <span class="eyebrow" data-i18n="f3k">Empresa</span>
+      <h3 data-i18n="f3t">De la universidad a la operación real</h3>
+      <p data-i18n="f3">Fundador de Baobab AI, spin-off de la UPM especializada en <em>Decision AI</em>, y responsable de proyectos de transferencia con empresas e instituciones.</p>
+      <ul class="facts">
+        <li><b data-stat="companyYears">—</b> <span data-i18n="f3a">años de historia de la empresa que fundé (2011)</span></li>
+        <li><b data-stat="contracts">—</b> <span data-i18n="f3b">contratos de transferencia con Airbus, ISDEFE, ITENE, BP Solar, Baobab AI y otras entidades</span></li>
+        <li><b data-stat="ipr">—</b> <span data-i18n="f3c">software inscrito en el Registro de la Propiedad Intelectual y licenciado en exclusiva a empresa</span></li>
+        <li><b data-stat="software">—</b> <span data-i18n="f3d">herramientas de software publicadas (gymfolio, MODESIMFERR)</span></li>
+      </ul>
+      <div class="go"><a href="#baobab">Baobab AI →</a><a href="#proyectos" data-i18n="f3l2">Proyectos →</a></div>
+    </article>
+  </div>
+
+  <h2 data-i18n="h_research">Temas que me ocupan</h2>
   <div class="cards four">
     <div class="card c-blue"><h3 data-i18n="r1t">Optimización</h3><p data-i18n="r1">MILP y metaheurísticas para <em>scheduling</em>, rutas y logística reales.</p></div>
     <div class="card c-purple"><h3 data-i18n="r2t">Aprendizaje por refuerzo</h3><p data-i18n="r2">Decisión secuencial en energía hidroeléctrica, carteras y mantenimiento.</p></div>
     <div class="card c-green"><h3 data-i18n="r3t">Simulación</h3><p data-i18n="r3">Eventos discretos y optimización mediante simulación.</p></div>
     <div class="card c-amber"><h3 data-i18n="r4t">Energía y supply chain</h3><p data-i18n="r4">Planificación bajo incertidumbre.</p></div>
   </div>
-  <h2 data-i18n="h_glance">De un vistazo</h2>
-  <div class="cards three">
-    <a class="card link" href="#publicaciones"><span class="num" id="n-pubs">—</span><span data-i18n="g1">publicaciones recientes en ESWA, SoftwareX, CEJOR, Mathematics…</span></a>
-    <a class="card link" href="#docencia"><span class="num">500+</span><span data-i18n="g2">vídeos docentes en YouTube: Simio, AIMMS, simulación, programación lineal</span></a>
-    <a class="card link" href="#proyectos"><span class="num" id="n-proj">—</span><span data-i18n="g3">proyectos recientes de investigación y transferencia, entre ellos SHINE (RFCS) y DIGEST (AEI)</span></a>
-  </div>
+
+  <h2 data-i18n="h_latest">Lo último</h2>
+  <ul class="latest" id="latest"></ul>
 </section>
 
 <section id="publicaciones" class="panel">
@@ -138,7 +176,7 @@
   <span><span data-i18n="upd">Última actualización:</span> <span id="updated"></span></span>
 </footer>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=20261216"></script>
+<script src="app.js?v=20261216"></script>
 </body>
 </html>

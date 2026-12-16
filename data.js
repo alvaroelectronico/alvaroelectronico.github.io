@@ -205,6 +205,22 @@ window.SITE = {
     ["Inventory Management. EOQ", "https://www.youtube.com/playlist?list=PLZqh3oAyX6qmWrV8EphM_0Y3zAn24GN-j"]
   ],
 
+  /* Cifras de la portada. Fuente: CV (repositorio cv-ags) y docencia_resumen_ag.xlsx.
+     Actualízalas aquí cuando cambien; "+" se añade a mano si la cifra es un mínimo. */
+  stats: {
+    hours: 2800,            // horas de clase impartidas, mínimo (UPM y UC3M, 2002-2026); se muestra como "2.800+"
+    degrees: "9",           // titulaciones distintas: grado, máster, doctorado y planes anteriores
+    courses: "37",          // asignaturas distintas
+    materials: "300+",      // apuntes, transparencias, casos y ejercicios propios (estimación desde recursos_io)
+    videos: "500+",         // vídeos en YouTube
+    thesesDone: "3",        // tesis defendidas (las en curso salen de "students")
+    competitive: "19",      // proyectos competitivos (CV + SHINE)
+    companyFounded: 2011,   // fundación de Baobab AI (años calculados automáticamente)
+    contracts: "28",        // contratos de transferencia (art. 83 y similares)
+    ipr: "1",               // registros de propiedad intelectual
+    software: "2"           // herramientas de software publicadas
+  },
+
   downloads: [
     { name: { es: "Código: gymfolio", en: "Code: gymfolio" }, kind: "GitHub", url: "https://github.com/franespiga/gymfolio",
       tags: ["Software", "Aprendizaje por refuerzo", "Finanzas"] },

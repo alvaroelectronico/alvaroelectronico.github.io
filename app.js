@@ -8,10 +8,31 @@
   const EN = {
     kicker: "Universidad Politécnica de Madrid · Baobab AI",
     role: "Associate Professor (Profesor Titular) · Principal Investigator of the IOL group (Industrial Organisation and Logistics) · Co-founder of Baobab AI",
-    tagline: "Optimisation, simulation and artificial intelligence for decision-making in operations, logistics, energy and supply chains.",
+    tagline: "I teach, research and apply optimisation, simulation and artificial intelligence in industry to make better decisions in operations, logistics, energy and supply chains.",
     t_home: "Home", t_pubs: "Publications", t_proj: "Projects", t_team: "Team", t_teach: "Teaching", t_talks: "Talks", t_dl: "Downloads",
-    about: "I am an industrial engineer with a PhD from UPM. I combine academic work —teaching, PhD supervision and research projects— with technology transfer through Baobab AI, a UPM spin-off specialised in <em>Decision AI</em>.",
-    h_research: "Research interests",
+    about: "I am an industrial engineer with a PhD from UPM. My work moves between three worlds that feed each other: the classroom, research and industry. What I learn solving real problems with Baobab AI comes back to my courses and research projects, and vice versa.",
+    h_research: "Topics I work on",
+    f1k: "Teaching", f1t: "Teaching how to decide with models",
+    f1: "More than twenty years teaching optimisation, simulation, production management and supply chains at UPM and Universidad Carlos III, from bachelor's to PhD level.",
+    f1a: "hours of lectures taught since 2002",
+    f1b: "bachelor's, master's and PhD programmes (<span data-stat=\"courses\"></span> different courses)",
+    f1c: "own teaching materials: lecture notes, slides, case studies and solved exercises",
+    f1d: "teaching videos on YouTube",
+    f1l1: "Courses and videos →", f1l2: "Downloads →",
+    f2k: "Research", f2t: "Optimisation and AI for complex decisions",
+    f2: "Principal Investigator of the IOL group (Industrial Organisation and Logistics). Optimisation, reinforcement learning and simulation applied to energy, logistics and industry.",
+    f2a: "publications (ESWA, SoftwareX, CEJOR…)",
+    f2b: "PhD theses supervised (<span data-stat=\"thesesDone\"></span> defended, <span id=\"n-phd\"></span> ongoing)",
+    f2c: "competitive European and national projects (RFCS, Spanish R&amp;D Plan, CYTED…)",
+    f2l1: "Publications →", f2l2: "Projects →", f2l3: "Team →",
+    f3k: "Industry", f3t: "From university to real operations",
+    f3: "Founder of Baobab AI, a UPM spin-off specialising in <em>Decision AI</em>, and lead of technology-transfer projects with companies and institutions.",
+    f3a: "years since I founded the company (2011)",
+    f3b: "technology-transfer contracts with Airbus, ISDEFE, ITENE, BP Solar, Baobab AI and others",
+    f3c: "software registered in the Spanish Intellectual Property Registry and exclusively licensed to a company",
+    f3d: "published software tools (gymfolio, MODESIMFERR)",
+    f3l2: "Projects →",
+    h_latest: "Latest",
     r1t: "Optimisation", r1: "MILP and metaheuristics for real-world <em>scheduling</em>, routing and logistics.",
     r2t: "Reinforcement learning", r2: "Sequential decisions in hydropower, portfolios and maintenance.",
     r3t: "Simulation", r3: "Discrete-event simulation and simulation-based optimisation.",
@@ -83,6 +104,13 @@
         <span class="tag type">${l.types[p.type]}</span>${p.jcr ? `<span class="tag jcr">JCR</span>` : ""}${p.topics.map(k => `<span class="tag">${l.topics[k]}</span>`).join("")}
       </div></li>`).join("") : `<li class="empty">${l.none}</li>`;
     $("n-pubs").textContent = S.publications.length;
+    const setN = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+    setN("n-phd", S.students.length);
+    const ST = S.stats || {};
+    const calc = { companyYears: ST.companyFounded ? new Date().getFullYear() - ST.companyFounded : "",
+                   theses: (+ST.thesesDone || 0) + S.students.length,
+                   hours: ST.hours ? String(ST.hours).replace(/\B(?=(\d{3})+$)/g, lang === "en" ? "," : ".") + "+" : "" };
+    document.querySelectorAll("[data-stat]").forEach(e => { const k = e.dataset.stat; e.textContent = calc[k] != null ? calc[k] : (ST[k] != null ? ST[k] : ""); });
   }
 
   function renderProjects() {
@@ -97,7 +125,7 @@
       <div class="funder">${esc(t(p.funder))} · ${p.start}${p.end ? "–" + p.end : ""}</div>
       <p>${esc(t(p.summary))}</p>
       <p class="role"><strong>${l.role}:</strong> ${esc(t(p.role))}</p></div>`).join("");
-    $("n-proj").textContent = S.projects.length;
+    { const e = $("n-proj"); if (e) e.textContent = S.projects.length; }
     $("sw-list").innerHTML = S.software.map(s => `<div class="card sw"><h3>${esc(s.name)}</h3><p>${esc(t(s.desc))}</p>
       <div class="links">${s.links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div></div>`).join("");
   }
@@ -116,6 +144,14 @@
       <h3>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(t(x.title))}</a>` : esc(t(x.title))}</h3>
       <div class="when">${[fmt(x.date), t(x.place)].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("");
     renderDownloads();
+    const lat = $("latest");
+    if (lat) {
+      const tk = talks[0], pb = S.publications.slice().sort((a, b) => b.year - a.year)[0], pj = S.projects.slice().sort((a, b) => b.start - a.start)[0];
+      const it = (lab, txt, href) => `<li><span class="tag type">${lab}</span> <a href="${href}">${esc(txt)}</a></li>`;
+      lat.innerHTML = [tk && it(lang === "en" ? "Talk" : "Charla", t(tk.title), "#charlas"),
+        pb && it(lang === "en" ? "Paper" : "Publicación", pb.title + " (" + pb.year + ")", "#publicaciones"),
+        pj && it(lang === "en" ? "Project" : "Proyecto", t(pj.title), "#proyectos")].filter(Boolean).join("");
+    }
     $("updated").textContent = t(S.updated);
   }
 
