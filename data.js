@@ -209,7 +209,19 @@ window.SITE = {
     { name: { es: "Código: gymfolio", en: "Code: gymfolio" }, kind: "GitHub", url: "https://github.com/franespiga/gymfolio",
       tags: ["Software", "Aprendizaje por refuerzo", "Finanzas"] },
     { name: { es: "CV normalizado (CVN – FECYT)", en: "Spanish standard CV (CVN – FECYT)" }, kind: "PDF", url: "https://cvn.fecyt.es/0000-0001-5774-1430",
-      tags: ["CV"] }
+      tags: ["CV"] },
+    { name: { es: "Apuntes: Fundamentos de simulación de eventos discretos", en: "Lecture notes: Fundamentals of discrete-event simulation (Spanish)" }, kind: "PDF", url: "descargas/simulacion_eventos_discretos_ag_es.pdf",
+      tags: ["Simulación", "Docencia", "Apuntes"] },
+    { name: { es: "Apuntes: Fundamentals of discrete-event simulation (inglés)", en: "Lecture notes: Fundamentals of discrete-event simulation" }, kind: "PDF", url: "descargas/discrete_event_simulation_ag_en.pdf",
+      tags: ["Simulación", "Docencia", "Apuntes"] },
+    { name: { es: "Libro: Simulación discreta con Witness (Izquierdo, García y Ortega, 2008)", en: "Book: Discrete simulation with Witness (Izquierdo, García & Ortega, 2008, Spanish)" }, kind: "PDF", url: "descargas/simulacion_discreta_witness_izquierdo_garcia_ortega_2008.pdf",
+      tags: ["Simulación", "Docencia", "Apuntes"] },
+    { name: { es: "Transparencias: Programación lineal. Introducción", en: "Slides: Introduction to linear programming (Spanish)" }, kind: "PDF", url: "descargas/programacion_lineal_introduccion_ag.pdf",
+      tags: ["Programación lineal", "Docencia", "Transparencias"] },
+    { name: { es: "Transparencias: Programación lineal entera. Introducción", en: "Slides: Introduction to integer linear programming (Spanish)" }, kind: "PDF", url: "descargas/programacion_lineal_entera_introduccion_ag.pdf",
+      tags: ["Programación lineal", "Docencia", "Transparencias"] },
+    { name: { es: "Transparencias: Linear Programming with Python (inglés)", en: "Slides: Linear Programming with Python" }, kind: "PDF", url: "descargas/linear_programming_python_ag.pdf",
+      tags: ["Programación lineal", "Python", "Docencia", "Transparencias"] }
   ],
 
   /* Apuntes interactivos de Programación Lineal: se copian solos desde el repo
