@@ -1,0 +1,45 @@
+name: Sincronizar apuntes PL
+
+on:
+  workflow_dispatch:            # botón "Run workflow" en la pestaña Actions
+  schedule:
+    - cron: "17 4 * * *"        # cada día a las 04:17 UTC
+  repository_dispatch:
+    types: [apuntes-actualizados]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: alvaroelectronico/apuntes-pl
+          token: ${{ secrets.APUNTES_TOKEN }}
+          path: _src
+          sparse-checkout: html
+      - name: Copiar html y generar manifest
+        run: |
+          mkdir -p apuntes
+          rm -f apuntes/*.html
+          cp _src/html/*.html apuntes/
+          rm -rf _src
+          python3 - <<'PY'
+          import glob, json, os, re
+          out = []
+          for f in sorted(glob.glob("apuntes/*.html")):
+              txt = open(f, encoding="utf-8").read()
+              m = re.search(r"<title>(.*?)</title>", txt, re.S)
+              name = os.path.basename(f)
+              out.append({"name": name, "title": m.group(1).strip() if m else name})
+          json.dump(out, open("apuntes/manifest.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          PY
+      - name: Commit si hay cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apuntes
+          git diff --cached --quiet || (git commit -m "Sincroniza apuntes PL" && git push)
