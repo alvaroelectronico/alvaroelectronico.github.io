@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261216b">
+<link rel="stylesheet" href="styles.css?v=20261217">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230f1b2d'/><text x='32' y='42' font-family='Georgia' font-size='28' fill='%23f28c28' text-anchor='middle'>AG</text></svg>">
 </head>
 <body>
@@ -125,17 +125,18 @@
 <section id="equipo" class="panel">
   <h2 data-i18n="h_phd">Tesis en curso</h2>
   <div class="people" id="students"></div>
+  <h2 data-i18n="h_phd_done">Tesis defendidas</h2>
+  <div class="people" id="phd-done"></div>
+  <h2 data-i18n="h_grants">Becas de colaboración dirigidas</h2>
+  <ul class="grants" id="grants"></ul>
   <div class="callout" data-i18n="join"><strong>¿Quieres trabajar conmigo?</strong> Si te interesa un TFG, TFM o doctorado en optimización, simulación o IA para la toma de decisiones, escríbeme a <a href="mailto:alvaro.garcia@upm.es">alvaro.garcia@upm.es</a> con tu CV y una idea breve del tema.</div>
 </section>
 
 <section id="docencia" class="panel">
   <div class="cols">
     <div>
-      <h2 data-i18n="h_courses">Asignaturas (UPM)</h2>
-      <ul class="plain">
-        <li data-i18n="c1"><em>Organización de Sistemas Productivos</em> — Grado en Ingeniería en Tecnologías Industriales, 3.º</li>
-        <li data-i18n="c2"><em>Métodos de Ayuda a la Decisión I</em> — Grado en Ingeniería de Organización</li>
-      </ul>
+      <h2 data-i18n="h_courses">Asignaturas actuales (UPM)</h2>
+      <ul class="courses" id="courses-now"></ul>
       <h2 data-i18n="h_book">Libro</h2>
       <p><a href="https://upmpress.upm.es/2023/02/15/coleccion-de-problemas-de-programacion-lineal/">Colección de problemas de programación lineal</a> (UPM Press, 2022)</p>
     </div>
@@ -145,6 +146,10 @@
       <ol class="playlists" id="playlists"></ol>
     </div>
   </div>
+  <details class="past">
+    <summary data-i18n="h_past">Asignaturas impartidas anteriormente</summary>
+    <div id="courses-past"></div>
+  </details>
 </section>
 
 <section id="charlas" class="panel">
@@ -177,7 +182,7 @@
   <span><span data-i18n="upd">Última actualización:</span> <span id="updated"></span></span>
 </footer>
 
-<script src="data.js?v=20261216b"></script>
-<script src="app.js?v=20261216b"></script>
+<script src="data.js?v=20261217"></script>
+<script src="app.js?v=20261217"></script>
 </body>
 </html>

@@ -45,7 +45,10 @@
     proj_more: "Full list of projects in my <a href=\"https://cvn.fecyt.es/0000-0001-5774-1430\">CVN (PDF)</a>.",
     h_phd: "Ongoing PhD theses",
     join: "<strong>Want to work with me?</strong> If you are interested in a BSc/MSc thesis or a PhD in optimisation, simulation or AI for decision-making, email me at <a href=\"mailto:alvaro.garcia@upm.es\">alvaro.garcia@upm.es</a> with your CV and a short research idea.",
-    h_courses: "Courses (UPM)",
+    h_courses: "Current courses (UPM)",
+    h_past: "Courses taught previously",
+    h_phd_done: "Defended PhD theses",
+    h_grants: "Supervised collaboration grants",
     c1: "<em>Production Systems Organisation</em> — BSc in Industrial Technology Engineering, 3rd year",
     c2: "<em>Decision Support Methods I</em> — BSc in Industrial Organisation Engineering",
     h_book: "Book",
@@ -162,6 +165,16 @@
     const l = L[lang];
     $("students").innerHTML = S.students.map(s => `<div class="person"><div class="avatar">${s.name.split(" ").map(w => w[0]).slice(0, 2).join("")}</div>
       <div><strong>${esc(s.name)}</strong><p>${esc(t(s.text))}</p></div></div>`).join("");
+    $("phd-done").innerHTML = (S.phdDone || []).map(s => `<div class="person"><div class="avatar done">${s.name.split(" ").map(w => w[0]).slice(0, 2).join("")}</div>
+      <div><strong>${esc(s.name)} <span class="yr-badge">${s.year}</span></strong><p><em>${esc(s.title)}</em>. ${esc(t(s.prog))}.</p></div></div>`).join("");
+    $("grants").innerHTML = (S.grants || []).map(g => `<li><strong>${esc(g.name)}</strong> · ${esc(t(g.body))} <span class="when">${esc(g.year)}</span></li>`).join("");
+    const crs = S.courses || [];
+    const cLi = c => `<li><em>${esc(t(c.name))}</em><div class="meta">${esc(t(c.degree))}${c.uni !== "UPM" ? " · " + esc(c.uni) : ""}${c.years ? " · " + c.years : ""}</div></li>`;
+    $("courses-now").innerHTML = crs.filter(c => c.current).map(cLi).join("");
+    const LV = lang === "en"
+      ? [["g", "Bachelor's degrees (UPM)"], ["m", "Master's degrees (UPM)"], ["d", "PhD programme (UPM)"], ["i", "Industrial Engineering, pre-Bologna plans (UPM)"], ["o", "Other universities"]]
+      : [["g", "Grado (UPM)"], ["m", "Máster (UPM)"], ["d", "Doctorado (UPM)"], ["i", "Ingeniero Industrial, planes anteriores (UPM)"], ["o", "Otras universidades"]];
+    $("courses-past").innerHTML = LV.map(([k, lab]) => { const xs = crs.filter(c => !c.current && c.level === k); return xs.length ? `<div class="cgrp"><h3>${lab}</h3><ul class="courses">${xs.map(cLi).join("")}</ul></div>` : ""; }).join("");
     $("playlists").innerHTML = S.playlists.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join("");
     const fmt = d => d ? new Date(d + "T12:00:00").toLocaleDateString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
     const icons = { talk: "◆", guest: "✦", webinar: "▶", podcast: "◉", press: "✎" };

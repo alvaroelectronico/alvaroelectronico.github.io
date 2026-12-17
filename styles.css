@@ -147,3 +147,18 @@ footer{border-top:1px solid var(--line);max-width:1100px;margin:0 auto;padding:2
 .latest{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .latest li{font-size:15px}.latest a{color:var(--ink)}
 @media (max-width:900px){.facets{grid-template-columns:1fr}}
+
+/* Equipo y docencia */
+.avatar.done{background:var(--accent)}
+.yr-badge{font-weight:400;font-size:13px;color:var(--ink2);margin-left:6px}
+.grants{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:8px}
+.grants li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:15px}
+.grants .when{color:var(--ink2);font-size:13px;margin-left:6px}
+ul.courses{list-style:none;padding:0;margin:0 0 8px;display:grid;gap:10px}
+ul.courses .meta{color:var(--ink2);font-size:14px}
+details.past{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
+details.past summary{cursor:pointer;font-family:var(--serif);font-size:20px}
+details.past h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:20px 0 10px}
+#courses-past{columns:2;column-gap:40px}
+#courses-past .cgrp{break-inside:avoid;display:inline-block;width:100%}
+@media (max-width:900px){#courses-past{columns:1}}
