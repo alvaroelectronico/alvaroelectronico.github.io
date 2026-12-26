@@ -173,11 +173,13 @@ window.SITE = {
 
   software: [
     { name: "gymfolio",
+      author: { name: "Francisco Espiga", url: "https://www.linkedin.com/in/francisco-espiga-022384119/" },
       desc: { es: "Entorno de aprendizaje por refuerzo para optimización de carteras en Python (GPL-3.0).",
               en: "Reinforcement learning environment for portfolio optimisation in Python (GPL-3.0)." },
       links: [ ["GitHub", "https://github.com/franespiga/gymfolio"], ["Docs", "https://franespiga.github.io/gymfolio/"],
                ["PyPI", "https://pypi.org/project/gymfolio/"], ["SoftwareX", "https://doi.org/10.1016/j.softx.2025.102106"] ] },
     { name: "decision-logic-audit",
+      author: { name: "Francisco Espiga", url: "https://www.linkedin.com/in/francisco-espiga-022384119/" },
       desc: { es: "Toolkit en Python para auditar de forma reproducible la lógica de decisión de políticas secuenciales de cartera (Decision Transformer y aprendizaje por refuerzo).",
               en: "Python toolkit for reproducible auditing of the decision logic of sequential portfolio policies (Decision Transformer and reinforcement learning)." },
       links: [ ["GitHub", "https://github.com/franespiga/decision-logic-audit"], ["Software Impacts", "https://doi.org/10.1016/j.simpa.2026.100901"] ] },

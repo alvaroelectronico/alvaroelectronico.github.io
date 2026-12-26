@@ -30,7 +30,7 @@
     f3a: "years since I founded the company (2011)",
     f3b: "technology-transfer contracts with Airbus, ISDEFE, ITENE, BP Solar, Baobab AI and others",
     f3c: "software registered in the Spanish Intellectual Property Registry and exclusively licensed to a company",
-    f3d: "published software tools (gymfolio, MODESIMFERR)",
+    f3d: "published software tools (gymfolio, decision-logic-audit, MODESIMFERR)",
     f3l2: "Projects →",
     h_latest: "Latest",
     r1t: "Optimisation", r1: "MILP and metaheuristics for real-world <em>scheduling</em>, routing and logistics.",
@@ -157,7 +157,7 @@
       <p>${esc(t(p.summary))}</p>
       <p class="role"><strong>${l.role}:</strong> ${esc(t(p.role))}</p></div>`).join("");
     { const e = $("n-proj"); if (e) e.textContent = S.projects.length; }
-    $("sw-list").innerHTML = S.software.map(s => `<div class="card sw"><h3>${esc(s.name)}</h3><p>${esc(t(s.desc))}</p>
+    $("sw-list").innerHTML = S.software.map(s => `<div class="card sw"><h3>${esc(s.name)}</h3><p>${esc(t(s.desc))}</p>${s.author ? `<p class="by">${lang === "en" ? "Developed by" : "Desarrollado por"} <a href="${esc(s.author.url)}" target="_blank" rel="noopener">${esc(s.author.name)}</a> (LinkedIn ↗)</p>` : ""}
       <div class="links">${s.links.map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)} ↗</a>`).join("")}</div></div>`).join("");
   }
 

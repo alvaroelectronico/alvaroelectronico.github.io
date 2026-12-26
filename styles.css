@@ -162,3 +162,4 @@ details.past h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;col
 #courses-past{columns:2;column-gap:40px}
 #courses-past .cgrp{break-inside:avoid;display:inline-block;width:100%}
 @media (max-width:900px){#courses-past{columns:1}}
+.card.sw .by{font-size:13px;color:var(--ink2);margin:6px 0 12px}
