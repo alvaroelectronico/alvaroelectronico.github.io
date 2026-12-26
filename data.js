@@ -32,7 +32,7 @@ window.SITE = {
     {"title": "Book of abstracts of the International Conference on Industrial Engineering and Industrial Management – XI Congreso de Ingeniería de Organización", "year": 2007, "type": "book", "topics": [], "venue": "Dpto. de Ingeniería de Organización, ETSII-UPM (ed.). ISBN 978-84-611-8245-9", "authors": "", "url": ""},
     {"title": "The multi-period, multi-capacity facility location problem (MPMCFLP): background, different approaches and challenges", "year": 2006, "type": "conference", "topics": ["log", "mp"], "venue": "ECCO XIX – CO2006 Joint Meeting, Universidade do Porto", "authors": "Ortega-Mier M., García-Sánchez Á.", "url": ""},
     {"title": "El sistema de producción (cap. 16)", "year": 2000, "type": "chapter", "topics": [], "venue": "Manual de creación y gestión de empresas de inserción social, Universidad de Oviedo, 309–329", "authors": "Mataix-Aldeanueva C., García-Sánchez Á., Ortega-Mier M.", "url": ""},
-    {"title": "decision-logic-audit: A reproducible toolkit for auditing sequential portfolio policies", "year": 2027, "type": "journal", "topics": ["rl", "fin"], "venue": "Software Impacts 31, 100901", "authors": "Espiga-Fernández F., Ordieres-Meré J., García-Sánchez Á.", "url": "https://doi.org/10.1016/j.simpa.2026.100901"},
+    {"title": "decision-logic-audit: A reproducible toolkit for auditing sequential portfolio policies", "year": 2027, "type": "journal", "topics": ["rl", "fin"], "venue": "Software Impacts 31, 100901", "authors": "Espiga-Fernández F., Ordieres-Meré J., García-Sánchez Á.", "url": "https://doi.org/10.1016/j.simpa.2026.100901", "jcr": true},
     {"title": "Joint optimization of order batching, batch assignment-sequencing, and picker routing problem under time-window due dates", "year": 2026, "type": "journal", "topics": ["log", "mp", "meta"], "venue": "Expert Systems with Applications 328, 132871", "authors": "Jahed A., García-Sánchez Á., Dolgui A.", "url": "https://doi.org/10.1016/j.eswa.2026.132871", "jcr": true},
     {"title": "A diagnostic framework for auditing decision logic in transformer-based portfolio allocation", "year": 2026, "type": "journal", "topics": ["rl", "fin"], "venue": "Expert Systems with Applications 333, 134157", "authors": "Espiga-Fernández F., Ordieres-Meré J., García-Sánchez Á.", "url": "https://doi.org/10.1016/j.eswa.2026.134157", "jcr": true},
     {"title": "On the Use of Biased-Randomized Transformers as Data-Driven Heuristics for Agile Optimization", "year": 2026, "type": "journal", "topics": ["meta", "rl"], "venue": "Information 17(5), 504", "authors": "Juan A.A., Guerrero A., Escoto M., Panadero J., García-Sánchez Á., Resende M.G.", "url": "", "jcr": true},
@@ -177,6 +177,10 @@ window.SITE = {
               en: "Reinforcement learning environment for portfolio optimisation in Python (GPL-3.0)." },
       links: [ ["GitHub", "https://github.com/franespiga/gymfolio"], ["Docs", "https://franespiga.github.io/gymfolio/"],
                ["PyPI", "https://pypi.org/project/gymfolio/"], ["SoftwareX", "https://doi.org/10.1016/j.softx.2025.102106"] ] },
+    { name: "decision-logic-audit",
+      desc: { es: "Toolkit en Python para auditar de forma reproducible la lógica de decisión de políticas secuenciales de cartera (Decision Transformer y aprendizaje por refuerzo).",
+              en: "Python toolkit for reproducible auditing of the decision logic of sequential portfolio policies (Decision Transformer and reinforcement learning)." },
+      links: [ ["GitHub", "https://github.com/franespiga/decision-logic-audit"], ["Software Impacts", "https://doi.org/10.1016/j.simpa.2026.100901"] ] },
     { name: "MODESIMFERR",
       desc: { es: "Módulos para crear y explotar rápidamente modelos de simulación ferroviaria en Witness (vías, semáforos, estaciones…). Software registrado por la UPM, ref. M-003316/2012.",
               en: "Modules for the rapid creation and use of railway simulation models in Witness (tracks, signals, stations…). Software registered by UPM, ref. M-003316/2012." },
@@ -304,11 +308,13 @@ window.SITE = {
     companyFounded: 2011,   // fundación de Baobab AI (años calculados automáticamente)
     contracts: "28",        // contratos de transferencia (art. 83 y similares)
     ipr: "1",               // registros de propiedad intelectual
-    software: "2"           // herramientas de software publicadas
+    software: "3"           // herramientas de software publicadas
   },
 
   downloads: [
     { name: { es: "Código: gymfolio", en: "Code: gymfolio" }, kind: "GitHub", url: "https://github.com/franespiga/gymfolio",
+      tags: ["Software", "Aprendizaje por refuerzo", "Finanzas"] },
+    { name: { es: "Código: decision-logic-audit", en: "Code: decision-logic-audit" }, kind: "GitHub", url: "https://github.com/franespiga/decision-logic-audit",
       tags: ["Software", "Aprendizaje por refuerzo", "Finanzas"] },
     { name: { es: "CV normalizado (CVN – FECYT)", en: "Spanish standard CV (CVN – FECYT)" }, kind: "PDF", url: "https://cvn.fecyt.es/0000-0001-5774-1430",
       tags: ["CV"] },
